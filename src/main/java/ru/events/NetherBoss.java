@@ -18,6 +18,7 @@ import cn.nukkit.event.block.BlockBreakEvent;
 import cn.nukkit.utils.Config;
 import cn.nukkit.event.block.BlockPlaceEvent;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
+import cn.nukkit.event.entity.EntityDamageEvent;
 import cn.nukkit.event.entity.EntityDeathEvent;
 import cn.nukkit.event.entity.EntityExplodeEvent;
 import cn.nukkit.event.inventory.InventoryCloseEvent;
@@ -66,6 +67,8 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
    public static final String ID = "ruppim:nether_boss";
    private int attackCd = 20, skillCd = 140, pending = -1, skill = 0;
    double damage = 8;
+   /** босс уже умирает: анимация смерти проиграна, новые удары не принимаем */
+   private boolean dying = false;
 
    public NetherBoss(FullChunk chunk, CompoundTag nbt) { super(chunk, nbt); }
 
@@ -98,8 +101,25 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       for (Player p : getViewers().values()) p.dataPacket(pk);
    }
 
+   /**
+    * Удар по боссу. Каждый удар засчитывается сразу: без «кадров неуязвимости» (из-за них
+    * быстрые тычки по боссу с малым хп игнорировались). Остаток хп меньше 1.5 добиваем,
+    * чтобы босс не висел на последних каплях.
+    */
+   @Override public boolean attack(EntityDamageEvent source) {
+      if (dying || closed || !isAlive()) return false;
+      attackTime = 0;
+      noDamageTicks = 0;
+      boolean res = super.attack(source);
+      if (res && !dying && isAlive() && getHealth() < 1.5f) setHealth(0);
+      return res;
+   }
+
+   /** смерть: анимация играется один раз и только когда босс правда умирает */
    @Override public void kill() {
-      if (isAlive()) play("death");
+      if (dying || !isAlive()) return;
+      dying = true;
+      play("death");
       super.kill();
    }
 
@@ -125,7 +145,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       if (closed) return false;
       int diff = Math.max(1, tick - lastUpdate);
       boolean up = super.onUpdate(tick);
-      if (!isAlive()) return up;
+      if (!isAlive() || dying) return up;
       attackCd -= diff;
       skillCd -= diff;
       Player t = target();
