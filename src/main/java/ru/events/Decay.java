@@ -64,6 +64,10 @@ public final class Decay implements Listener {
       d("timeout-reward-percent", 50, "Если время вышло, а босс жив: какую часть фонда damage-pool выплатить за нанесённый урон, % (0 = ничего)");
       d("reward-on-admin-stop", false, "Выплачивать ли такую награду, если ивент остановлен командой /event decay stop");
 
+      HEAD.put("world", "ПОРТАЛЫ");
+      d("world", "", "Мир, куда портал-рамка (/event decay frame) телепортирует игроков ВО ВРЕМЯ ивента.\nПросто впиши название мира. Пусто = точка /event decay set top.\nЕсли в этом мире есть точка top - игроки попадут на неё, иначе на спавн мира");
+      d("world2", "", "Мир, куда ведёт вторая рамка (/event decay frame2) ПОСЛЕ ивента (пока ивента нет).\nПусто = точка /event decay set exit. Во время ивента вторая рамка закрыта");
+
       HEAD.put("split-y", "АРЕНА");
       d("split-y", 64, "Высота границы: выше - PvP выключено, ниже - PvP и босс");
       d("protect-arena", true, "Запретить ломать и ставить блоки на арене (кроме админов events.admin)");
@@ -93,7 +97,7 @@ public final class Decay implements Listener {
       HEAD.put("messages", "СООБЩЕНИЯ\nЦветовые коды: § или & (например &c = красный). Плейсхолдеры в фигурных скобках {…} подставляются автоматически.\n\\n в тексте = перенос строки");
       COM.put("messages", "Все тексты ивента. Если ключ удалить, будет использовано значение по умолчанию.");
       msg("prefix", "§5[Распад] ", "Префикс ответов на команды");
-      msg("usage", "§e/event decay start [now] §7- запустить\\n§e/event decay stop §7- остановить\\n§e/event decay time <сек|+сек|-сек|5m> §7- изменить оставшееся время\\n§e/event decay reload §7- перечитать decay.yml\\n§e/event decay status §7- состояние\\n§7Настройка: frame, unframe, set top|boss|exit|split|mob, clearmobs, loot mob|boss", "Подсказка по командам");
+      msg("usage", "§e/event decay start [now] §7- запустить\\n§e/event decay stop §7- остановить\\n§e/event decay time <сек|+сек|-сек|5m> §7- изменить оставшееся время\\n§e/event decay reload §7- перечитать decay.yml\\n§e/event decay status §7- состояние\\n§7Настройка: frame, unframe, frame2, unframe2, world <мир>, world2 <мир>, set top|boss|exit|split|mob, clearmobs, loot mob|boss", "Подсказка по командам");
       msg("only-player", "§cЭта команда доступна только в игре", null);
       msg("err-running", "§cУже идёт", null);
       msg("err-no-frame", "§cНет рамки портала", null);
@@ -156,12 +160,23 @@ public final class Decay implements Listener {
       msg("loot-saved", "§aСохранено предметов: {n}", null);
       msg("settings-saved", "§aНастройки сохранены", null);
       msg("settings-bad-number", "§cНе число: {label}", null);
-      msg("frame-select", "§cСначала выдели область: /event pos1 и /event pos2", null);
+      msg("no-event", "§cИвента Распад сейчас нет", "Показывается игроку, который стоит в портале, пока ивента нет");
+      msg("exit-closed", "§cВыход откроется после ивента", "Показывается у второй рамки, пока идёт ивент");
+      msg("sent-exit-title", "§a§lВЫХОД", null);
+      msg("sent-exit-sub", "§7Ты покинул арену Распада", null);
+      msg("frame2-built", "§aВторая рамка построена. Она работает, когда ивента нет", null);
+      msg("frame2-none", "§cВторой рамки нет", null);
+      msg("frame2-removed", "§aВторая рамка убрана", null);
+      msg("world-usage", "§c/event decay world <мир> | world2 <мир> | - (очистить: /event decay world -)", null);
+      msg("world-missing", "§cМир §f{world}§c не найден", null);
+      msg("world-set", "§aСохранено: §f{what} §7= §f{world}", null);
+      msg("world-cleared", "§aСброшено: §f{what}", null);
+      msg("frame-select", "§cСначала выдели область портала: /event pos1 и /event pos2", null);
       msg("frame-need-block", "§cВозьми в руку блок для рамки", null);
       msg("frame-flat", "§cОбласть должна быть плоской стеной (толщина 1 блок)", null);
       msg("frame-size", "§cРазмер: минимум 3x4, максимум 900 блоков", null);
       msg("frame-exists", "§cСначала убери старую рамку: /event decay unframe", null);
-      msg("frame-built", "§aРамка построена. Портал заработает во время ивента", null);
+      msg("frame-built", "§aРамка портала построена из обсидиана. Во время ивента она телепортирует игроков, без ивента пишет, что ивента нет", null);
       msg("frame-none", "§cРамки нет", null);
       msg("frame-world", "§cМир рамки не загружен", null);
       msg("frame-removed", "§aРамка убрана", null);
@@ -170,10 +185,12 @@ public final class Decay implements Listener {
       HEAD.put("gui", "МЕНЮ (формы в игре)");
       COM.put("gui", "Надписи в меню /event decay и в окне настроек");
       d("gui.menu-title", "§5Распад", null);
-      d("gui.menu-content", "Выделение рамки: /event pos1, /event pos2", null);
+      d("gui.menu-content", "Рамка строится по выделению: /event pos1, /event pos2", null);
       d("gui.menu.start", "§aЗапустить", null);
       d("gui.menu.stop", "§cОстановить", null);
-      d("gui.menu.frame", "Построить рамку (блок в руке)", null);
+      d("gui.menu.frame", "Построить рамку портала", null);
+      d("gui.menu.frame2", "Построить вторую рамку (после ивента)", null);
+      d("gui.menu.unframe2", "Убрать вторую рамку", null);
       d("gui.menu.unframe", "Убрать рамку", null);
       d("gui.menu.set-top", "Точка входа (верх) здесь", null);
       d("gui.menu.set-boss", "Точка босса здесь", null);
@@ -187,6 +204,8 @@ public final class Decay implements Listener {
       d("gui.loot-title", "§5Лут: клади предметы", null);
       d("gui.settings-title", "Настройки Распада", null);
       COM.put("gui.settings", "Подписи полей окна настроек");
+      d("gui.settings.world", "Мир портала во время ивента", null);
+      d("gui.settings.world2", "Мир второй рамки после ивента", null);
       d("gui.settings.timer-enabled", "Таймер включён (автозапуск)", null);
       d("gui.settings.interval-min", "Автозапуск каждые N минут (0 = выкл)", null);
       d("gui.settings.duration-sec", "Длительность, сек", null);
@@ -256,7 +275,7 @@ public final class Decay implements Listener {
       customOk = NetherBoss.register(pl);
       lastInterval = ci("interval-min");
       schedule();
-      film(false); // на случай, если сервер упал во время ивента
+      filmAll(true); // рамки всегда выглядят как портал
    }
 
    // ---------- конфиг ----------
@@ -521,34 +540,63 @@ public final class Decay implements Listener {
 
    private Location loc(String key) { return locOf(c.getString(key, "")); }
 
+   private Level levelByName(String n) {
+      if (n == null || n.isEmpty()) return null;
+      pl.getServer().loadLevel(n);
+      return pl.getServer().getLevelByName(n);
+   }
+
+   private Location spawnOf(Level l) { return Location.fromObject(l.getSafeSpawn(), l); }
+
+   /** куда попадает игрок из портала во время ивента: мир из настройки world, иначе точка top */
+   private Location top() {
+      Location t = loc("top");
+      Level l = levelByName(cs("world"));
+      if (l == null) return t;
+      return t != null && t.getLevel() == l ? t : spawnOf(l);
+   }
+
+   /** куда ведёт выход после ивента: мир из настройки world2, иначе точка exit */
+   private Location exitLoc() {
+      Location e = loc("exit");
+      Level l = levelByName(cs("world2"));
+      if (l == null) return e;
+      return e != null && e.getLevel() == l ? e : spawnOf(l);
+   }
+
    private Level arena() {
-      Location l = loc("top");
+      Location l = top();
       return l == null ? null : l.getLevel();
    }
 
-   private int[] box() {
-      List<Integer> b = c.getIntegerList("frame.box");
+   private int[] box() { return box("frame"); }
+
+   private int[] box(String k) {
+      List<Integer> b = c.getIntegerList(k + ".box");
       return b.size() == 6 ? b.stream().mapToInt(Integer::intValue).toArray() : null;
    }
 
+   private boolean inBox(String k, Level l, double x, double y, double z) {
+      int[] b = box(k);
+      return b != null && l.getName().equals(c.getString(k + ".world")) && x >= b[0] && x < b[3] + 1 && y >= b[1] && y < b[4] + 1 && z >= b[2] && z < b[5] + 1;
+   }
+
+   /** внутри любой из двух рамок */
    private boolean inFrame(Level l, double x, double y, double z) {
-      int[] b = box();
-      return b != null && l.getName().equals(c.getString("frame.world")) && x >= b[0] && x < b[3] + 1 && y >= b[1] && y < b[4] + 1 && z >= b[2] && z < b[5] + 1;
+      return inBox("frame", l, x, y, z) || inBox("frame2", l, x, y, z);
    }
 
    // ---------- рамка ----------
-   private String buildFrame(Player p) {
+   /** рамка как портал в ад: просто выделяешь область (pos1/pos2), обсидиан и портал строятся сами */
+   private String buildFrame(Player p, String k) {
       EventsPlugin.Sel s = pl.sels.get(p.getName());
       if (s == null || s.a == null || s.b == null) return m("frame-select");
-      Item hand = p.getInventory().getItemInHand();
-      Block mat = hand.getBlock();
-      if (hand.isNull() || mat == null || mat.getId() == 0) return m("frame-need-block");
       int[] b = new int[6];
       for (int i = 0; i < 3; i++) { b[i] = Math.min(s.a[i], s.b[i]); b[i + 3] = Math.max(s.a[i], s.b[i]); }
       boolean flatX = b[0] == b[3], flatZ = b[2] == b[5];
       if (flatX == flatZ) return m("frame-flat");
       if (b[4] - b[1] < 3 || (flatX ? b[5] - b[2] : b[3] - b[0]) < 2 || (long) (b[3] - b[0] + 1) * (b[4] - b[1] + 1) * (b[5] - b[2] + 1) > 900) return m("frame-size");
-      if (box() != null) return m("frame-exists");
+      if (box(k) != null) return m("frame-exists");
       Level l = p.getLevel();
       List<String> old = new ArrayList<>();
       for (int x = b[0]; x <= b[3]; x++)
@@ -556,36 +604,35 @@ public final class Decay implements Listener {
             for (int z = b[2]; z <= b[5]; z++) {
                old.add(x + "," + y + "," + z + "," + l.getBlockIdAt(x, y, z) + "," + l.getBlockDataAt(x, y, z));
                boolean edge = y == b[1] || y == b[4] || (flatX ? z == b[2] || z == b[5] : x == b[0] || x == b[3]);
-               l.setBlock(new Vector3(x, y, z), edge ? Block.get(mat.getId(), mat.getDamage()) : Block.get(0), true, false);
+               l.setBlock(new Vector3(x, y, z), edge ? Block.get(49, 0) : Block.get(0), true, false);
             }
-      c.set("frame.world", l.getName());
-      c.set("frame.box", Arrays.asList(b[0], b[1], b[2], b[3], b[4], b[5]));
-      c.set("frame.old", old);
+      c.set(k + ".world", l.getName());
+      c.set(k + ".box", Arrays.asList(b[0], b[1], b[2], b[3], b[4], b[5]));
+      c.set(k + ".old", old);
       save();
-      return m("frame-built");
+      film(k, true);
+      return m(k.equals("frame") ? "frame-built" : "frame2-built");
    }
 
-   private String removeFrame() {
-      if (box() == null) return m("frame-none");
-      pl.getServer().loadLevel(c.getString("frame.world"));
-      Level l = pl.getServer().getLevelByName(c.getString("frame.world"));
+   private String removeFrame(String k) {
+      if (box(k) == null) return m(k.equals("frame") ? "frame-none" : "frame2-none");
+      Level l = levelByName(c.getString(k + ".world"));
       if (l == null) return m("frame-world");
-      for (String s : c.getStringList("frame.old")) {
+      for (String s : c.getStringList(k + ".old")) {
          String[] a = s.split(",");
          l.setBlock(new Vector3(Integer.parseInt(a[0]), Integer.parseInt(a[1]), Integer.parseInt(a[2])), Block.get(Integer.parseInt(a[3]), Integer.parseInt(a[4])), true, false);
       }
-      c.set("frame.box", new ArrayList<Integer>());
-      c.set("frame.old", new ArrayList<String>());
+      c.set(k + ".box", new ArrayList<Integer>());
+      c.set(k + ".old", new ArrayList<String>());
       save();
-      return m("frame-removed");
+      return m(k.equals("frame") ? "frame-removed" : "frame2-removed");
    }
 
-   /** адская плёнка внутри рамки: on = поставить, иначе убрать */
-   private void film(boolean on) {
-      int[] b = box();
+   /** адская плёнка внутри рамки (портал выглядит как настоящий портал в ад) */
+   private void film(String k, boolean on) {
+      int[] b = box(k);
       if (b == null) return;
-      pl.getServer().loadLevel(c.getString("frame.world"));
-      Level l = pl.getServer().getLevelByName(c.getString("frame.world"));
+      Level l = levelByName(c.getString(k + ".world"));
       if (l == null) return;
       boolean flatX = b[0] == b[3];
       for (int x = flatX ? b[0] : b[0] + 1; x <= (flatX ? b[3] : b[3] - 1); x++)
@@ -594,6 +641,38 @@ public final class Decay implements Listener {
                int id = l.getBlockIdAt(x, y, z);
                if (on ? id != 90 : id == 90) l.setBlock(new Vector3(x, y, z), on ? Block.get(90, flatX ? 2 : 1) : Block.get(0), true, false);
             }
+   }
+
+   private void filmAll(boolean on) { film("frame", on); film("frame2", on); }
+
+   private final Map<UUID, Long> portalMsg = new HashMap<>();
+
+   /**
+    * Порталы: первая рамка работает во время ивента (телепорт на арену), вторая - когда ивента нет (выход).
+    * Закрытая рамка пишет игроку, что сейчас не работает.
+    */
+   private void portalTick() {
+      if (ticks % 20 == 1) filmAll(true);
+      long now = System.currentTimeMillis();
+      for (String k : new String[]{"frame", "frame2"}) {
+         if (box(k) == null) continue;
+         Level fl = pl.getServer().getLevelByName(c.getString(k + ".world"));
+         if (fl == null) continue;
+         boolean first = k.equals("frame");
+         boolean open = first == running;
+         for (Player p : new ArrayList<>(fl.getPlayers().values())) {
+            if (!inBox(k, fl, p.x, p.y, p.z)) continue;
+            if (open) {
+               Location dest = first ? top() : exitLoc();
+               if (dest == null) continue;
+               p.teleport(dest);
+               p.sendTitle(m(first ? "sent-top-title" : "sent-exit-title"), m(first ? "sent-top-sub" : "sent-exit-sub"));
+            } else if (now - portalMsg.getOrDefault(p.getUniqueId(), 0L) >= 2500) {
+               portalMsg.put(p.getUniqueId(), now);
+               p.sendTip(m(first ? "no-event" : "exit-closed"));
+            }
+         }
+      }
    }
 
    @EventHandler
@@ -626,9 +705,9 @@ public final class Decay implements Listener {
 
    /** проверка, можно ли запускать; null = всё в порядке */
    private String check() {
-      if (box() == null) return m("err-no-frame");
-      if (loc("top") == null || loc("exit") == null || loc("boss") == null) return m("err-no-points");
-      if (loc("exit").getLevel() == arena()) return m("err-exit-same-world");
+      if (box("frame") == null) return m("err-no-frame");
+      if (top() == null || exitLoc() == null || loc("boss") == null) return m("err-no-points");
+      if (exitLoc().getLevel() == arena()) return m("err-exit-same-world");
       return null;
    }
 
@@ -644,7 +723,7 @@ public final class Decay implements Listener {
    private void begin() {
       state = State.RUNNING;
       running = true;
-      film(true);
+      filmAll(true);
       bossDead = false;
       rageShown = false;
       bossHp = ci("boss-hp");
@@ -700,7 +779,7 @@ public final class Decay implements Listener {
       if (state != State.RUNNING) return;
       state = State.IDLE;
       running = false;
-      try { film(false); } catch (Throwable t) { pl.getLogger().warning("Распад: не убрана плёнка портала: " + t); }
+      try { filmAll(true); } catch (Throwable t) { pl.getLogger().warning("Распад: не обновлена плёнка портала: " + t); }
       // награды: босс жив, а время вышло (или админ остановил и это разрешено)
       try {
          if (!bossDead && (r == Reason.TIMEOUT || r == Reason.ADMIN && cb("reward-on-admin-stop"))) {
@@ -712,7 +791,7 @@ public final class Decay implements Listener {
       }
       // вернуть игроков
       try {
-         Location exit = loc("exit");
+         Location exit = exitLoc();
          Level a = arena();
          if (a != null && exit != null) {
             for (Player p : new ArrayList<>(a.getPlayers().values())) {
@@ -746,6 +825,7 @@ public final class Decay implements Listener {
    void tick() {
       long now = System.currentTimeMillis();
       ticks++;
+      try { portalTick(); } catch (Throwable t) { pl.getLogger().warning("Распад: ошибка портала: " + t); }
       switch (state) {
          case IDLE -> idleTick(now);
          case COUNTDOWN -> countdownTick(now);
@@ -798,17 +878,6 @@ public final class Decay implements Listener {
       if (now >= endAt) { finish(Reason.TIMEOUT); return; }
       long left = leftSec(endAt);
       announce(left, "announce-end");
-      int[] b = box();
-      Level fl = pl.getServer().getLevelByName(c.getString("frame.world"));
-      Location top = loc("top");
-      if (fl != null && b != null) {
-         film(true);
-         if (top != null) for (Player p : new ArrayList<>(fl.getPlayers().values()))
-            if (inFrame(fl, p.x, p.y, p.z)) {
-               p.teleport(top);
-               p.sendTitle(m("sent-top-title"), m("sent-top-sub"));
-            }
-      }
       Level a = arena();
       String t = fmt(left);
       showBars(audience(false), m("bossbar-running", "time", t), m("actionbar-running", "time", t), (double) left / Math.max(totalSec, left));
@@ -995,7 +1064,7 @@ public final class Decay implements Listener {
       Player p = e.getPlayer();
       pl.getServer().getScheduler().scheduleDelayedTask(pl, new Task() {
          public void onRun(int t) {
-            Location exit = loc("exit");
+            Location exit = exitLoc();
             if (!running && p.isOnline() && exit != null && p.getLevel() == arena() && !p.hasPermission("events.admin")) p.teleport(exit);
          }
       }, 40);
@@ -1003,7 +1072,7 @@ public final class Decay implements Listener {
 
    @EventHandler
    public void onRespawn(PlayerRespawnEvent e) {
-      Location exit = loc("exit");
+      Location exit = exitLoc();
       if (exit != null && e.getRespawnPosition().getLevel() == arena()) e.setRespawnPosition(exit);
    }
 
@@ -1077,11 +1146,23 @@ public final class Decay implements Listener {
             try { reload(); msg = m("reloaded"); } catch (Exception ex) { msg = m("reload-failed", "error", String.valueOf(ex.getMessage())); }
          }
          case "status" -> msg = status();
-         case "unframe" -> msg = running ? m("unframe-running") : removeFrame();
-         case "frame", "set", "clearmobs", "loot", "menu", "settings" -> {
+         case "unframe" -> msg = running ? m("unframe-running") : removeFrame("frame");
+         case "unframe2" -> msg = running ? m("unframe-running") : removeFrame("frame2");
+         case "world", "world2" -> {
+            String name = a.length > 2 ? a[2] : "";
+            if (name.isEmpty()) msg = m("world-usage");
+            else if (name.equals("-")) { c.set(sub, ""); save(); msg = m("world-cleared", "what", sub); }
+            else {
+               Level wl = levelByName(name);
+               if (wl == null) msg = m("world-missing", "world", name);
+               else { c.set(sub, wl.getName()); save(); msg = m("world-set", "what", sub, "world", wl.getName()); }
+            }
+         }
+         case "frame", "frame2", "set", "clearmobs", "loot", "menu", "settings" -> {
             if (p == null) { msg = m("only-player"); break; }
             switch (sub) {
-               case "frame" -> msg = buildFrame(p);
+               case "frame" -> msg = buildFrame(p, "frame");
+               case "frame2" -> msg = buildFrame(p, "frame2");
                case "set" -> {
                   if (arg.equals("top") || arg.equals("boss") || arg.equals("exit")) c.set(arg, pos(p));
                   else if (arg.equals("split")) c.set("split-y", p.getFloorY());
@@ -1127,6 +1208,7 @@ public final class Decay implements Listener {
       String[][] items = {
          {color(cs(on ? "gui.menu.stop" : "gui.menu.start")), on ? "stop" : "start", ""},
          {color(cs("gui.menu.frame")), "frame", ""}, {color(cs("gui.menu.unframe")), "unframe", ""},
+         {color(cs("gui.menu.frame2")), "frame2", ""}, {color(cs("gui.menu.unframe2")), "unframe2", ""},
          {color(cs("gui.menu.set-top")), "set", "top"}, {color(cs("gui.menu.set-boss")), "set", "boss"}, {color(cs("gui.menu.set-exit")), "set", "exit"},
          {color(cs("gui.menu.set-split")), "set", "split"}, {color(cs("gui.menu.add-mob")), "set", "mob"}, {color(cs("gui.menu.clear-mobs")), "clearmobs", ""},
          {color(cs("gui.menu.loot-mob")), "loot", "mob"}, {color(cs("gui.menu.loot-boss")), "loot", "boss"}, {color(cs("gui.menu.settings")), "settings", ""}};
@@ -1140,7 +1222,7 @@ public final class Decay implements Listener {
 
    /** поле окна настроек: ключ и тип (i - целое, t - текст, b - переключатель) */
    private static final String[][] FIELDS = {
-      {"timer-enabled", "b"}, {"interval-min", "i"}, {"duration-sec", "i"}, {"countdown-before-sec", "i"},
+      {"world", "w"}, {"world2", "w"}, {"timer-enabled", "b"}, {"interval-min", "i"}, {"duration-sec", "i"}, {"countdown-before-sec", "i"},
       {"show-bossbar", "b"}, {"show-actionbar", "b"}, {"time-format", "t"},
       {"mob-type", "t"}, {"mob-count", "i"}, {"mob-hp", "i"}, {"mob-respawn-sec", "i"}, {"mob-coins", "i"}, {"mob-item-chance", "i"},
       {"boss-type", "t"}, {"boss-hp", "i"}, {"boss-damage", "i"}, {"kill-reward", "i"}, {"damage-pool", "i"}};
@@ -1159,6 +1241,12 @@ public final class Decay implements Listener {
             if (kind.equals("b")) { c.set(key, r.getToggleResponse(i)); continue; }
             String v = r.getInputResponse(i).trim();
             if (kind.equals("t")) { if (!v.isEmpty()) c.set(key, v); continue; }
+            if (kind.equals("w")) {
+               if (v.isEmpty() || v.equals("-")) { c.set(key, ""); continue; }
+               Level wl = levelByName(v);
+               if (wl == null) p.sendMessage(m("world-missing", "world", v)); else c.set(key, wl.getName());
+               continue;
+            }
             try { c.set(key, Math.max(0, Integer.parseInt(v))); } catch (Exception ex) { p.sendMessage(m("settings-bad-number", "label", label)); }
          }
          save();
