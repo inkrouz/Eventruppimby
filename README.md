@@ -20,7 +20,7 @@
 `/event` → ивент → «Голограммы».
 
 ## Анимации босса (RuppimBoss v3)
-Ресурспак: `resourcepack/RuppimBoss/` (исходники) и `RuppimBoss.mcpack` (собранный, версия 1.3.0).
+Ресурспак: `resourcepack/RuppimBoss/` (исходники) и `RuppimBoss.mcpack` (собранный, версия 1.4.0).
 Пересборка: `python3 tools/make_pack_v3.py` (скрипт идемпотентный). `make_pack.py` в корне - старый генератор v1, его запускать не нужно: он перезапишет пак.
 
 Что есть в паке: idle, idle_fidget (редкие «живые» движения), look (голова следит за целью), walk, rage_loop + rage_walk (тяжёлая походка в ярости),

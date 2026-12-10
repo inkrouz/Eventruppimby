@@ -941,6 +941,7 @@ public final class Decay implements Listener {
       float hp = Math.max(1f, bossHp);
       prepare(boss, ci("boss-hp"));
       boss.setHealth(hp);
+      if (boss instanceof NetherBoss nb && hp < ci("boss-hp")) nb.skipIntro();
       boss.setNameTagVisible(true);
       boss.setNameTagAlwaysVisible(true);
    }
