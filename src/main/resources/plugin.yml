@@ -1,0 +1,17 @@
+name: EventsMOT
+main: ru.events.EventsPlugin
+version: 1.1.0
+softdepend: ["LumiEconomy"]
+api: ["1.0.0"]
+author: Admin
+description: Ивенты с мистик-сундуком, структурами, лутом и голограммой
+commands:
+  event:
+    description: Управление ивентами
+    usage: /event help
+    aliases: [ev]
+    permission: events.admin
+permissions:
+  events.admin:
+    description: Управление ивентами
+    default: op
