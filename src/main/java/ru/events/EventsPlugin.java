@@ -368,6 +368,11 @@ public class EventsPlugin extends PluginBase implements Listener {
             continue;
          }
          List<String> out = new ArrayList<>();
+         // тест табло: любая строка из hud.test-line показывается всем всегда (пусто = выключено)
+         String testLine = hudColor(this.getConfig().getString("hud.test-line", "§6§lТЕСТ ТАБЛО"));
+         if (!testLine.isEmpty()) {
+            out.add(testLine);
+         }
          int n = 0;
          String[] dl = this.decay == null ? null : this.decay.hudFor(p);
          if (dl != null) {

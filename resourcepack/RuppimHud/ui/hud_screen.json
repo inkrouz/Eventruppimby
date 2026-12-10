@@ -2,33 +2,38 @@
   "namespace": "hud",
   "hud_actionbar_text": {
     "type": "panel",
-    "$evhud_x": 0,
-    "$evhud_y": 0,
-    "$evhud_scale": 0.9,
     "size": [
-      "100%c",
-      "100%c"
+      "100%",
+      "100%"
     ],
-    "anchor_from": "top_right",
-    "anchor_to": "top_right",
     "offset": [
-      "$evhud_x",
-      "$evhud_y"
+      0,
+      0
     ],
+    "$evhud_x": -2,
+    "$evhud_y": 2,
+    "$evhud_scale": 1.0,
     "controls": [
       {
-        "actionbar_message": {
+        "evhud_label": {
           "type": "label",
           "anchor_from": "top_right",
           "anchor_to": "top_right",
+          "offset": [
+            "$evhud_x",
+            "$evhud_y"
+          ],
+          "max_size": [
+            "60%",
+            "100%"
+          ],
           "color": "$tool_tip_text",
           "layer": 31,
           "text": "$actionbar_text",
           "text_alignment": "right",
           "font_scale_factor": "$evhud_scale",
           "shadow": true,
-          "localize": false,
-          "alpha": "@hud.anim_actionbar_text_alpha_out"
+          "localize": false
         }
       }
     ]
