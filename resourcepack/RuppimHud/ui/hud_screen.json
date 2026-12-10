@@ -1,13 +1,13 @@
 {
   "namespace": "hud",
   "hud_actionbar_text": {
-    "type": "image",
+    "type": "panel",
     "$evhud_x": 0,
     "$evhud_y": 0,
     "$evhud_scale": 0.9,
     "size": [
-      "100%c + 4px",
-      "100%c + 3px"
+      "100%c",
+      "100%c"
     ],
     "anchor_from": "top_right",
     "anchor_to": "top_right",
@@ -15,17 +15,15 @@
       "$evhud_x",
       "$evhud_y"
     ],
-    "texture": "textures/ui/hud_tip_text_background",
-    "alpha": "@hud.anim_actionbar_text_background_alpha_out",
     "controls": [
       {
         "actionbar_message": {
           "type": "label",
-          "anchor_from": "center",
-          "anchor_to": "center",
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
           "color": "$tool_tip_text",
           "layer": 31,
-          "text": "($actionbar_text - 'EVHUD1')",
+          "text": "$actionbar_text",
           "text_alignment": "right",
           "font_scale_factor": "$evhud_scale",
           "shadow": true,

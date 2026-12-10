@@ -15,7 +15,7 @@ import java.util.UUID;
  */
 public final class Hud {
    /** Должна совпадать с меткой в resourcepack/RuppimHud/ui/hud_screen.json */
-   public static final String TAG = "EVHUD1";
+   public static final String TAG = "";
 
    private final Set<UUID> shown = new HashSet<>();
 
