@@ -2,54 +2,61 @@
   "namespace": "hud",
   "hud_actionbar_text": {
     "type": "panel",
+    "$evhud_x": 0,
+    "$evhud_y": 0,
+    "$evhud_scale": 0.9,
     "size": [
-      "100%",
-      "100%"
+      "100%c + 8px",
+      "100%c + 6px"
     ],
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
     "offset": [
-      0,
-      0
+      "$evhud_x",
+      "$evhud_y"
     ],
-    "$evhud_x": -2,
-    "$evhud_y": 2,
-    "$evhud_scale": 1.0,
     "controls": [
       {
-        "evhud_box": {
+        "evhud_plate_title": {
           "type": "image",
           "texture": "textures/ui/ruppim_hud_bg",
-          "alpha": 0.7,
+          "anchor_from": "top_left",
+          "anchor_to": "top_left",
           "size": [
-            "100%c + 8px",
-            "100%c + 6px"
+            "100%",
+            "50% - 1px"
           ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            "$evhud_x",
-            "$evhud_y"
+          "layer": 1,
+          "alpha": "@hud.anim_actionbar_text_background_alpha_out"
+        }
+      },
+      {
+        "evhud_plate_coords": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_hud_bg",
+          "anchor_from": "bottom_left",
+          "anchor_to": "bottom_left",
+          "size": [
+            "100%",
+            "50% - 1px"
           ],
-          "layer": 30,
-          "controls": [
-            {
-              "evhud_label": {
-                "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
-                "max_size": [
-                  240,
-                  200
-                ],
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "text": "$actionbar_text",
-                "text_alignment": "right",
-                "font_scale_factor": "$evhud_scale",
-                "shadow": true,
-                "localize": false
-              }
-            }
-          ]
+          "layer": 1,
+          "alpha": "@hud.anim_actionbar_text_background_alpha_out"
+        }
+      },
+      {
+        "actionbar_message": {
+          "type": "label",
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "color": "$tool_tip_text",
+          "layer": 31,
+          "text": "($actionbar_text - 'EVHUD1')",
+          "text_alignment": "right",
+          "font_scale_factor": "$evhud_scale",
+          "shadow": true,
+          "localize": false,
+          "alpha": "@hud.anim_actionbar_text_alpha_out"
         }
       }
     ]

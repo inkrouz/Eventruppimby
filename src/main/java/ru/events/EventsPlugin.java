@@ -350,7 +350,8 @@ public class EventsPlugin extends PluginBase implements Listener {
          this.hud.hideAllExcept(java.util.Collections.<Player>emptyList());
          return;
       }
-      int max = Math.max(1, this.getConfig().getInt("hud.max-events", 2));
+      // пак рисует две плашки (название, координаты) - блок всегда один, ближайший ивент
+      int max = 1;
       boolean worldOnly = "world".equalsIgnoreCase(this.getConfig().getString("hud.audience", "all"));
 
       List<ActiveEvent> evs = new ArrayList<>();
@@ -398,13 +399,13 @@ public class EventsPlugin extends PluginBase implements Listener {
       this.hud.hideAllExcept(shown);
    }
 
+   /** Блок табло всегда ровно две строки (пак рисует под каждую свою плашку); пустая строка заменяется пробелом. */
    private static void addHud(List<String> out, String[] l) {
-      if (!l[0].isEmpty()) {
-         out.add(l[0]);
+      if (l[0].isEmpty() && l[1].isEmpty()) {
+         return;
       }
-      if (!l[1].isEmpty()) {
-         out.add(l[1]);
-      }
+      out.add(l[0].isEmpty() ? " " : l[0]);
+      out.add("§r" + (l[1].isEmpty() ? " " : l[1]));
    }
 
    private double hudDist(Player p, ActiveEvent ev) {
