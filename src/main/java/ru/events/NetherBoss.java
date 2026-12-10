@@ -152,11 +152,13 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       COMMENTS.put("skills.look", "Взгляд (animation.ruppim_boss.look): голова плавно поворачивается к цели.");
       d("skills.look.enabled", true, "Босс следит головой за целью");
       COMMENTS.put("skills.recoil", "Отталкивание босса, когда его бьют.");
-      d("skills.recoil.strength", 0.38, "Сила отталкивания назад (0 = выключить)");
-      d("skills.recoil.up", 0.2, "Подскок при ударе");
+      d("skills.recoil.power", 0.14, "Сила отталкивания назад (0 = выключить)");
+      d("skills.recoil.hop", 0.07, "Подскок при ударе");
       COMMENTS.put("skills.exhausted", "Добивание: на малом HP босс выдыхается - только обычные удары, без прыжков и насмешек.");
       d("skills.exhausted.hp-percent", 8.0, "Порог здоровья, % (0 = выключить)");
-      d("skills.sounds.custom", true, "Свои звуки из ресурспака RuppimBoss");
+      d("skills.player-knockback.mult", 0.35, "Во сколько раз ослабить отбрасывание игроков умениями босса");
+      d("skills.player-knockback.cooldown-sec", 1.5, "Не отбрасывать одного игрока чаще, чем раз в N секунд");
+      d("skills.sounds.custom", true, "Многослойные звуки босса");
       d("skills.sounds.volume", 1.0, "Множитель громкости своих звуков");
       d("skills.attack.alternate", true, "Чередовать обычный удар с обратным (animation.ruppim_boss.attack_b)");
    }
@@ -202,6 +204,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       boolean hurtOn, hurtMirror, staggerOn, introOn, tauntOn, lookOn, attackAlt;
       double recoil, recoilUp, exhaustedPct, soundVolume;
       boolean customSounds;
+      double pushMult, pushCd;
       double hurtCd, hurtHeavyPct, staggerPct, staggerWindow, staggerCd, tauntCd, corpseSec;
    }
 
@@ -312,11 +315,13 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       s.corpseSec = Math.max(2.8, num(c, "skills.death.corpse-sec"));
       s.lookOn = bool(c, "skills.look.enabled");
       s.attackAlt = bool(c, "skills.attack.alternate");
-      s.recoil = Math.max(0, num(c, "skills.recoil.strength"));
-      s.recoilUp = Math.max(0, num(c, "skills.recoil.up"));
+      s.recoil = Math.max(0, num(c, "skills.recoil.power"));
+      s.recoilUp = Math.max(0, num(c, "skills.recoil.hop"));
       s.exhaustedPct = num(c, "skills.exhausted.hp-percent");
       s.customSounds = bool(c, "skills.sounds.custom");
       s.soundVolume = num(c, "skills.sounds.volume");
+      s.pushMult = Math.max(0, num(c, "skills.player-knockback.mult"));
+      s.pushCd = num(c, "skills.player-knockback.cooldown-sec");
       S = s;
    }
 
@@ -351,7 +356,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
    private int age, hurtCdT, staggerCdT, tauntCdT, deathT;
    private final ArrayDeque<double[]> dmgLog = new ArrayDeque<>();   // {тик, урон} для оглушения
    private Player lastTarget;
-   private int recoilT;
+   private int recoilT, recoilCdT;
 
    public NetherBoss(FullChunk chunk, CompoundTag nbt) { super(chunk, nbt); }
 
@@ -384,18 +389,27 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
 
    @Override public void knockBack(Entity attacker, double dmg, double dx, double dz, double base) {
       Settings s = S;
-      if (s.recoil <= 0 || cur == Kind.SPAWN || cur == Kind.FLIP || cur == Kind.LEAP) return;
+      if (s.recoil <= 0 || recoilCdT > 0 || dying || cur == Kind.SPAWN || cur == Kind.FLIP || cur == Kind.LEAP) return;
       double len = Math.sqrt(dx * dx + dz * dz);
       if (len < 0.001) return;
-      double k = s.recoil * (dmg >= getMaxHealth() * s.hurtHeavyPct / 100.0 ? 1.5 : 1);
+      double k = s.recoil * (dmg >= getMaxHealth() * s.hurtHeavyPct / 100.0 ? 1.3 : 1);
       motionX = dx / len * k;
       motionZ = dz / len * k;
       if (onGround) motionY = s.recoilUp;
-      recoilT = 7;
+      recoilT = 5;
+      recoilCdT = 12;
       for (int i = 0; i < 6; i++) {
          level.addParticleEffect(add(-dx / len * 0.7 + RND.nextDouble() * 0.6 - 0.3, 1.4 + RND.nextDouble(), -dz / len * 0.7 + RND.nextDouble() * 0.6 - 0.3),
             "minecraft:basic_crit_particle");
       }
+   }
+
+   int[] zone;   // выделенная область босса {x1,y1,z1,x2,y2,z2}
+
+   private void keepInZone() {
+      if (zone == null) return;
+      double nx = Math.max(zone[0] + 0.5, Math.min(zone[3] + 0.5, x)), nz = Math.max(zone[2] + 0.5, Math.min(zone[5] + 0.5, z));
+      if (nx != x || nz != z) { motionX = 0; motionZ = 0; setPosition(new Vector3(nx, y, nz)); }
    }
 
    // ---------- анимации ----------
@@ -426,31 +440,55 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       loopT = Math.max(20, ticks(S.loopResend));
    }
 
-   @Override public void kill() {
-      if (isAlive()) {
-         if (raging) stopAnim("rage_loop");
-         raging = false;
-         tl.clear();
-         cur = null;
-         turning = false;
-         send("death", "0.0");   // держим последнюю позу, пока тело не исчезнет
-         sfx(Sound.MOB_RAVAGER_DEATH, 1.5f, 0.6f);
-         setNameTagVisible(false);
+   private boolean dying, finalKill;
+
+   @Override public void setHealth(float health) {
+      if (health < 1 && !finalKill && !closed && level != null && isAlive()) {
+         startDying();
+         super.setHealth(1);
+         return;
       }
+      super.setHealth(health);
+   }
+
+   @Override public void kill() {
+      if (!finalKill && !closed && isAlive()) { startDying(); return; }
       super.kill();
    }
 
-   /** тело держим на месте, пока играет анимация смерти (ядро по умолчанию убирает его через 0.5 с) */
-   private boolean deadTick() {
+   private void startDying() {
+      if (dying) return;
+      dying = true;
+      deathT = 0;
+      if (raging) stopAnim("rage_loop");
+      raging = false;
+      tl.clear();
+      cur = null;
+      turning = false;
+      motionX = 0;
+      motionZ = 0;
+      setNameTagVisible(false);
+      setNameTagAlwaysVisible(false);
+      scheduleUpdate();
+   }
+
+   /** пока играет анимация смерти, босс для сервера жив: клиент не убирает модель раньше времени */
+   private boolean dyingTick() {
       deathT++;
-      if (deathT == ticks(2.28)) {
+      if (deathT == 2) {
+         send("death", "0.0");
+         sfx(Sound.MOB_RAVAGER_DEATH, 1.5f, 0.6f);
+      }
+      if (deathT == 2 + ticks(2.28)) {
          sfx(Sound.RANDOM_EXPLODE, 1.2f, 0.6f);
-         ring(3.5, null);   // тело ударилось о землю
+         ring(3.5, null);
       }
       physics(1);
       updateMovement();
       if (deathT >= ticks(S.corpseSec)) {
          sfx(Sound.MOB_WITHER_DEATH, 1f, 1.2f);
+         finalKill = true;
+         super.setHealth(0);   // здесь срабатывает EntityDeathEvent: лут и награды
          despawnFromAll();
          close();
          return false;
@@ -465,13 +503,14 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
          ev.setCancelled(true);
          return false;
       }
+      if (dying) { ev.setCancelled(true); return false; }
       if (closed || !isAlive()) return false;
       // каждый удар засчитывается сразу: без кадров неуязвимости быстрые тычки не игнорируются
       attackTime = 0;
       noDamageTicks = 0;
       boolean r = super.attack(ev);
-      if (r && !ev.isCancelled() && isAlive()) {
-         if (getHealth() < 2f) { kill(); return r; }   // не висим на последних каплях
+      if (r && !ev.isCancelled() && isAlive() && !dying) {
+         if (getHealth() < 2f) { startDying(); return r; }   // не висим на последних каплях
          onHurt(ev, ev.getFinalDamage());
       }
       return r;
@@ -547,11 +586,19 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       face(yaw + Math.max(-step, Math.min(step, diff)));
    }
 
+   private final Map<UUID, Integer> pushed = new HashMap<>();
+
    private void hurt(Player p, double dmg, double kb) {
       p.noDamageTicks = 0; // у умений с несколькими ударами иммунитет после первого не должен гасить второй
-      if (p.attack(new EntityDamageByEntityEvent(this, p, EntityDamageEvent.DamageCause.ENTITY_ATTACK, (float) dmg))) {
+      EntityDamageByEntityEvent ev = new EntityDamageByEntityEvent(this, p, EntityDamageEvent.DamageCause.ENTITY_ATTACK, (float) dmg);
+      ev.setKnockBack(0);
+      if (p.attack(ev)) {
+         Settings s = S;
+         if (age - pushed.getOrDefault(p.getUniqueId(), -1000) < ticks(s.pushCd)) return;
+         pushed.put(p.getUniqueId(), age);
          double dx = p.x - x, dz = p.z - z, len = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
-         p.setMotion(new Vector3(dx / len * kb, 0.4, dz / len * kb));
+         double k = kb * s.pushMult;
+         p.setMotion(new Vector3(dx / len * k, 0.22, dz / len * k));
       }
    }
 
@@ -570,34 +617,38 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       return hit;
    }
 
-   /** свой звук из ресурспака вместо ванильного (отключается skills.sounds.custom) */
+   /** слои игровых звуков с пониженным тоном (отключается skills.sounds.custom) */
    private void sfx(Sound vanilla, float volume, float pitch) {
       Settings s = S;
-      String name = switch (vanilla) {
-         case MOB_IRONGOLEM_HIT -> "hurt";
-         case MOB_RAVAGER_HURT -> "hurt_heavy";
-         case MOB_IRONGOLEM_THROW -> "swing";
-         case RANDOM_EXPLODE -> "slam";
-         case MOB_RAVAGER_ROAR -> "roar";
-         case MOB_ENDERDRAGON_GROWL -> "rage";
-         case MOB_WARDEN_EMERGE -> "spawn";
-         case MOB_RAVAGER_STUN -> "stun";
-         case MOB_RAVAGER_CELEBRATE -> "taunt";
-         case MOB_RAVAGER_DEATH -> "death";
-         case MOB_WITHER_DEATH -> "vanish";
-         default -> null;
-      };
-      if (!s.customSounds || name == null) {
+      if (!s.customSounds) {
          level.addSound(this, vanilla, volume, pitch);
          return;
       }
+      float v = (float) (volume * s.soundVolume);
+      switch (vanilla) {
+         case MOB_IRONGOLEM_HIT -> { layer("mob.ravager.hurt", v * 0.8f, 0.8f); layer("mob.irongolem.hit", v * 0.5f, 0.6f); }
+         case MOB_RAVAGER_HURT -> { layer("mob.warden.hurt", v, 0.8f); layer("mob.irongolem.hit", v * 0.7f, 0.5f); }
+         case MOB_IRONGOLEM_THROW -> { layer("item.trident.throw", v, 0.6f); layer("mob.ravager.bite", v * 0.7f, 0.7f); }
+         case RANDOM_EXPLODE -> { layer("mace.smash_ground_heavy", v, 0.8f); layer("random.explode", v * 0.4f, 0.55f); }
+         case MOB_RAVAGER_ROAR -> { layer("mob.warden.roar", v, 0.8f); layer("mob.ravager.roar", v * 0.6f, 0.7f); }
+         case MOB_ENDERDRAGON_GROWL -> { layer("mob.warden.angry", v, 0.7f); layer("mob.enderdragon.growl", v * 0.7f, 0.7f); }
+         case MOB_WARDEN_EMERGE -> layer("mob.warden.emerge", v, 0.85f);
+         case MOB_RAVAGER_STUN -> layer("mob.ravager.stun", v, 0.7f);
+         case MOB_RAVAGER_CELEBRATE -> layer("mob.warden.sonic_charge", v, 0.7f);
+         case MOB_RAVAGER_DEATH -> { layer("mob.warden.death", v, 0.8f); layer("mob.ravager.death", v * 0.6f, 0.6f); }
+         case MOB_WITHER_DEATH -> layer("mob.wither.death", v * 0.7f, 0.8f);
+         default -> level.addSound(this, vanilla, volume, pitch);
+      }
+   }
+
+   private void layer(String name, float volume, float pitch) {
       PlaySoundPacket pk = new PlaySoundPacket();
-      pk.name = "ruppim.boss." + name;
+      pk.name = name;
       pk.x = getFloorX();
       pk.y = getFloorY() + 2;
       pk.z = getFloorZ();
-      pk.volume = (float) (volume * s.soundVolume);
-      pk.pitch = 0.94f + RND.nextFloat() * 0.12f;
+      pk.volume = volume;
+      pk.pitch = pitch * (0.95f + RND.nextFloat() * 0.1f);
       for (Player p : getViewers().values()) p.dataPacket(pk);
    }
 
@@ -619,7 +670,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
          move(motionX, motionY, motionZ);
          if (onGround) {
             if (motionY < 0) motionY = 0;
-            double friction = recoilT > 0 ? 0.76 : 0.5;
+            double friction = recoilT > 0 ? 0.65 : 0.5;
             motionX *= friction;
             motionZ *= friction;
             if (Math.abs(motionX) < 0.003) motionX = 0;
@@ -795,7 +846,8 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
 
    @Override public boolean onUpdate(int tick) {
       if (closed) return false;
-      if (!isAlive()) return deadTick();
+      if (dying) return dyingTick();
+      if (!isAlive()) { close(); return false; }
       int diff = Math.max(1, tick - lastUpdate);
       boolean up = super.onUpdate(tick);
       if (!isAlive()) return true;
@@ -857,6 +909,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
 
       physics(diff);
       if (recoilT > 0) recoilT -= diff;
+      recoilCdT -= diff;
 
       if (t != null && cur == null && !turning) {
          double dx = t.x - x, dz = t.z - z, len = Math.sqrt(dx * dx + dz * dz);
@@ -898,6 +951,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
          headYaw = yaw;
          pitch = 0;
       }
+      keepInZone();
       updateMovement();
       return true;
    }

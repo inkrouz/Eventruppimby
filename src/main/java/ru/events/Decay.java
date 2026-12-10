@@ -155,7 +155,7 @@ public final class Decay implements Listener {
       msg("pvp-off", "§aНаверху PvP выключено", null);
 
       msg("set-saved", "§aСохранено: {what}", null);
-      msg("set-usage", "§c/event decay set top|boss|exit|split|mob", null);
+      msg("set-usage", "§c/event decay set top|boss|exit|split|mob|mobzone|bosszone", null);
       msg("mobs-cleared", "§aТочки мобов очищены", null);
       msg("loot-saved", "§aСохранено предметов: {n}", null);
       msg("settings-saved", "§aНастройки сохранены", null);
@@ -586,6 +586,69 @@ public final class Decay implements Listener {
       return inBox("frame", l, x, y, z) || inBox("frame2", l, x, y, z);
    }
 
+   // ---------- области спавна ----------
+   private String setZone(Player p, String k) {
+      EventsPlugin.Sel s = pl.sels.get(p.getName());
+      if (s == null || s.a == null || s.b == null) return "§cСначала выдели область: /event pos1 и /event pos2";
+      List<Integer> b = new ArrayList<>();
+      for (int i = 0; i < 3; i++) b.add(Math.min(s.a[i], s.b[i]));
+      for (int i = 0; i < 3; i++) b.add(Math.max(s.a[i], s.b[i]));
+      c.set(k + ".world", p.getLevel().getName());
+      c.set(k + ".box", b);
+      save();
+      showZone(p.getLevel(), box(k), k.equals("mobzone") ? "minecraft:villager_happy" : "minecraft:basic_flame_particle", 16);
+      return k.equals("mobzone") ? "§aОбласть обычных мобов сохранена" : "§aОбласть босса сохранена";
+   }
+
+   /** подсветка контура области частицами несколько секунд */
+   private void showZone(Level l, int[] b, String particle, int times) {
+      for (int x = b[0]; x <= b[3] + 1; x++)
+         for (int z = b[2]; z <= b[5] + 1; z++)
+            if (x == b[0] || x == b[3] + 1 || z == b[2] || z == b[5] + 1) {
+               l.addParticleEffect(new Vector3(x, b[1] + 1.2, z), particle);
+               l.addParticleEffect(new Vector3(x, b[4] + 1.0, z), particle);
+            }
+      if (times > 1) pl.getServer().getScheduler().scheduleDelayedTask(pl, () -> showZone(l, b, particle, times - 1), 10);
+   }
+
+   /** точка на полу внутри области (center = середина, иначе случайная) */
+   private Location inZone(String k, boolean center) {
+      int[] b = box(k);
+      Level l = levelByName(c.getString(k + ".world"));
+      if (b == null || l == null) return null;
+      Random r = new Random();
+      for (int t = 0; t < 12; t++) {
+         int x = center && t == 0 ? (b[0] + b[3]) / 2 : b[0] + r.nextInt(b[3] - b[0] + 1);
+         int z = center && t == 0 ? (b[2] + b[5]) / 2 : b[2] + r.nextInt(b[5] - b[2] + 1);
+         if (!l.isChunkLoaded(x >> 4, z >> 4)) continue;
+         for (int y = b[4]; y >= b[1] - 1; y--)
+            if (l.getBlockIdAt(x, y, z) != 0 && l.getBlockIdAt(x, y + 1, z) == 0 && l.getBlockIdAt(x, y + 2, z) == 0)
+               return new Location(x + 0.5, y + 1, z + 0.5, 0, 0, l);
+      }
+      return null;
+   }
+
+   // ---------- миры рамок ----------
+   private void frameWorlds(Player p) {
+      String[] keys = {"world", "world2"};
+      String[] titles = {"Рамка входа (во время ивента)", "Рамка выхода (после ивента)"};
+      List<String> buttons = new ArrayList<>();
+      for (int i = 0; i < 2; i++) buttons.add(titles[i] + "\n§8→ " + (cs(keys[i]).isEmpty() ? "по точке" : cs(keys[i])));
+      pl.gui.menu(p, "Куда телепортируют рамки", "Выбери рамку", buttons, i -> {
+         List<String> worlds = new ArrayList<>();
+         worlds.add("По точке");
+         for (Level l : pl.getServer().getLevels().values()) worlds.add(l.getName());
+         List<Element> els = new ArrayList<>();
+         els.add(new cn.nukkit.form.element.ElementDropdown("Мир", worlds, Math.max(0, worlds.indexOf(cs(keys[i])))));
+         pl.gui.custom(p, titles[i], els, r -> {
+            String w = r.getDropdownResponse(0).getElementContent();
+            c.set(keys[i], w.equals("По точке") ? "" : w);
+            save();
+            p.sendMessage(m("prefix") + "§a" + titles[i] + " → " + w);
+         });
+      });
+   }
+
    // ---------- рамка ----------
    /** рамка как портал в ад: просто выделяешь область (pos1/pos2), обсидиан и портал строятся сами */
    private String buildFrame(Player p, String k) {
@@ -639,7 +702,12 @@ public final class Decay implements Listener {
          for (int y = b[1] + 1; y < b[4]; y++)
             for (int z = flatX ? b[2] + 1 : b[2]; z <= (flatX ? b[5] - 1 : b[5]); z++) {
                int id = l.getBlockIdAt(x, y, z);
-               if (on ? id != 90 : id == 90) l.setBlock(new Vector3(x, y, z), on ? Block.get(90, flatX ? 2 : 1) : Block.get(0), true, false);
+               int axis = flatX ? 2 : 1;
+               if (on ? id != 90 || l.getBlockDataAt(x, y, z) != axis : id == 90) {
+                  Block nb = Block.get(on ? 90 : 0);
+                  if (on) nb.setDamage(axis);
+                  l.setBlock(new Vector3(x, y, z), nb, true, false);
+               }
             }
    }
 
@@ -706,7 +774,7 @@ public final class Decay implements Listener {
    /** проверка, можно ли запускать; null = всё в порядке */
    private String check() {
       if (box("frame") == null) return m("err-no-frame");
-      if (top() == null || exitLoc() == null || loc("boss") == null) return m("err-no-points");
+      if (top() == null || exitLoc() == null || loc("boss") == null && box("bosszone") == null) return m("err-no-points");
       if (exitLoc().getLevel() == arena()) return m("err-exit-same-world");
       return null;
    }
@@ -886,8 +954,8 @@ public final class Decay implements Listener {
       if (now >= nextMobs) {
          nextMobs = now + ci("mob-respawn-sec") * 1000L;
          List<String> spots = c.getStringList("mob-points");
-         for (int i = mobList.size(); i < ci("mob-count") && !spots.isEmpty(); i++) {
-            Location s = locOf(spots.get(new Random().nextInt(spots.size())));
+         for (int i = mobList.size(); i < ci("mob-count") && (!spots.isEmpty() || box("mobzone") != null); i++) {
+            Location s = box("mobzone") != null ? inZone("mobzone", false) : locOf(spots.get(new Random().nextInt(spots.size())));
             Entity e = s == null ? null : Entity.createEntity(cs("mob-type"), s);
             if (e == null) break;
             prepare(e, ci("mob-hp"));
@@ -925,12 +993,13 @@ public final class Decay implements Listener {
    }
 
    private void spawnBoss() {
-      Location s = loc("boss");
+      Location s = box("bosszone") != null ? inZone("bosszone", true) : loc("boss");
       if (s == null || !s.getLevel().isChunkLoaded(s.getFloorX() >> 4, s.getFloorZ() >> 4)) return;
       String type = cs("boss-type");
       if (type.equalsIgnoreCase("custom") && customOk) {
          NetherBoss nb = new NetherBoss(s.getChunk(), Entity.getDefaultNBT(s));
          nb.damage = ci("boss-damage");
+         nb.zone = box("bosszone");
          boss = nb;
       } else {
          boss = Entity.createEntity(type.equalsIgnoreCase("custom") ? "WitherSkeleton" : type, s);
@@ -1147,6 +1216,7 @@ public final class Decay implements Listener {
             try { reload(); msg = m("reloaded"); } catch (Exception ex) { msg = m("reload-failed", "error", String.valueOf(ex.getMessage())); }
          }
          case "status" -> msg = status();
+         case "worlds" -> { if (p != null) frameWorlds(p); else msg = m("only-player"); }
          case "unframe" -> msg = running ? m("unframe-running") : removeFrame("frame");
          case "unframe2" -> msg = running ? m("unframe-running") : removeFrame("frame2");
          case "world", "world2" -> {
@@ -1168,6 +1238,7 @@ public final class Decay implements Listener {
                   if (arg.equals("top") || arg.equals("boss") || arg.equals("exit")) c.set(arg, pos(p));
                   else if (arg.equals("split")) c.set("split-y", p.getFloorY());
                   else if (arg.equals("mob")) { List<String> l = c.getStringList("mob-points"); l.add(pos(p)); c.set("mob-points", l); }
+                  else if (arg.equals("mobzone") || arg.equals("bosszone")) { msg = setZone(p, arg); break; }
                   else { msg = m("set-usage"); break; }
                   save();
                   msg = m("set-saved", "what", arg);
@@ -1210,6 +1281,7 @@ public final class Decay implements Listener {
          {color(cs(on ? "gui.menu.stop" : "gui.menu.start")), on ? "stop" : "start", ""},
          {color(cs("gui.menu.frame")), "frame", ""}, {color(cs("gui.menu.unframe")), "unframe", ""},
          {color(cs("gui.menu.frame2")), "frame2", ""}, {color(cs("gui.menu.unframe2")), "unframe2", ""},
+         {"Куда телепортируют рамки", "worlds", ""}, {"Область обычных мобов (pos1/pos2)", "set", "mobzone"}, {"Область босса (pos1/pos2)", "set", "bosszone"},
          {color(cs("gui.menu.set-top")), "set", "top"}, {color(cs("gui.menu.set-boss")), "set", "boss"}, {color(cs("gui.menu.set-exit")), "set", "exit"},
          {color(cs("gui.menu.set-split")), "set", "split"}, {color(cs("gui.menu.add-mob")), "set", "mob"}, {color(cs("gui.menu.clear-mobs")), "clearmobs", ""},
          {color(cs("gui.menu.loot-mob")), "loot", "mob"}, {color(cs("gui.menu.loot-boss")), "loot", "boss"}, {color(cs("gui.menu.settings")), "settings", ""}};
