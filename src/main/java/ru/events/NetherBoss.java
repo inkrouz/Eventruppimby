@@ -100,6 +100,27 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       d("skills.rage.stomp-damage-mult", 0.5, "Множитель урона от топота (0 = без урона)");
       d("skills.rage.stomp-knockback", 1.0, "Отбрасывание от топота");
       d("skills.rage.loop-resend-sec", 8, "Как часто повторно отправлять rage_loop игрокам (чтобы подошедшие позже тоже видели дрожь), сек");
+      COMMENTS.put("skills.hurt", "Реакция на удары по боссу (animation.ruppim_boss.hurt_l / hurt_r / hurt_b / hurt_heavy).\n"
+         + "Сторона выбирается по тому, откуда пришёл удар; накладывается поверх ходьбы и умений.");
+      d("skills.hurt.enabled", true, "Включить реакцию на получение урона");
+      d("skills.hurt.cooldown-sec", 0.45, "Минимальная пауза между реакциями, сек (чтобы частые удары не дёргали босса)");
+      d("skills.hurt.heavy-percent", 6.0, "Удар, отнявший за раз столько % от макс. HP, вызывает тяжёлую реакцию (hurt_heavy)");
+      d("skills.hurt.mirror", false, "Поменять стороны реакции местами (если босс отклоняется не в ту сторону)");
+      COMMENTS.put("skills.stagger", "Оглушение (animation.ruppim_boss.stagger, 1.3 с): много урона за короткое время.");
+      d("skills.stagger.enabled", true, "Включить оглушение");
+      d("skills.stagger.damage-percent", 10.0, "Сколько % от макс. HP нужно отнять за окно, чтобы босс пошатнулся");
+      d("skills.stagger.window-sec", 4.0, "Окно, за которое считается урон, сек");
+      d("skills.stagger.cooldown-sec", 20.0, "Кулдаун оглушения, сек");
+      COMMENTS.put("skills.spawn", "Появление (animation.ruppim_boss.spawn, 2.8 с): играет, когда босс впервые видит игрока. Во время него босс неуязвим.");
+      d("skills.spawn.enabled", true, "Включить анимацию появления");
+      COMMENTS.put("skills.taunt", "Насмешка (animation.ruppim_boss.taunt, 1.8 с): когда босс убил игрока.");
+      d("skills.taunt.enabled", true, "Включить насмешку");
+      d("skills.taunt.cooldown-sec", 15.0, "Кулдаун насмешки, сек");
+      COMMENTS.put("skills.death", "Смерть (animation.ruppim_boss.death, 2.8 с).");
+      d("skills.death.corpse-sec", 4.0, "Сколько секунд тело лежит перед исчезновением (не меньше 2.8 - длины анимации)");
+      COMMENTS.put("skills.look", "Взгляд (animation.ruppim_boss.look): голова плавно поворачивается к цели.");
+      d("skills.look.enabled", true, "Босс следит головой за целью");
+      d("skills.attack.alternate", true, "Чередовать обычный удар с обратным (animation.ruppim_boss.attack_b)");
    }
 
    enum Kind {
@@ -110,7 +131,10 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       FLIP("flip", "flip", 1.6, true),
       LEAP("leap", "leap", 1.5, true),
       COMBO("combo", "combo", 2.2, true),
-      RAGE("rage", "rage", 2.4, false);
+      RAGE("rage", "rage", 2.4, false),
+      SPAWN("spawn", "spawn", 2.8, false),
+      STAGGER("stagger", "stagger", 1.3, false),
+      TAUNT("taunt", "taunt", 1.8, false);
 
       final String key, anim;
       final double len;
@@ -137,6 +161,8 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       double flipLaunch, flipDrift, leapLaunch, comboLastMult, comboLastRadius, comboLastKb;
       boolean rageOn;
       double ragePct, rageDmg, rageSpeed, rageCd, stompSec, stompRadius, stompDmg, stompKb, loopResend;
+      boolean hurtOn, hurtMirror, staggerOn, introOn, tauntOn, lookOn, attackAlt;
+      double hurtCd, hurtHeavyPct, staggerPct, staggerWindow, staggerCd, tauntCd, corpseSec;
    }
 
    static volatile Settings S = new Settings();
@@ -196,7 +222,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       s.turnCd = num(c, "skills.turn.cooldown-sec");
       s.turnChance = (int) num(c, "skills.turn.chance");
       for (Kind k : Kind.values()) {
-         if (k == Kind.RAGE) { s.sk[k.ordinal()] = new Skill(); continue; }
+         if (!k.pick) { s.sk[k.ordinal()] = new Skill(); continue; }
          String p = "skills." + k.key + ".";
          Skill x = new Skill();
          x.enabled = bool(c, p + "enabled");
@@ -232,6 +258,20 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       s.stompDmg = num(c, "skills.rage.stomp-damage-mult");
       s.stompKb = num(c, "skills.rage.stomp-knockback");
       s.loopResend = num(c, "skills.rage.loop-resend-sec");
+      s.hurtOn = bool(c, "skills.hurt.enabled");
+      s.hurtCd = num(c, "skills.hurt.cooldown-sec");
+      s.hurtHeavyPct = num(c, "skills.hurt.heavy-percent");
+      s.hurtMirror = bool(c, "skills.hurt.mirror");
+      s.staggerOn = bool(c, "skills.stagger.enabled");
+      s.staggerPct = num(c, "skills.stagger.damage-percent");
+      s.staggerWindow = num(c, "skills.stagger.window-sec");
+      s.staggerCd = num(c, "skills.stagger.cooldown-sec");
+      s.introOn = bool(c, "skills.spawn.enabled");
+      s.tauntOn = bool(c, "skills.taunt.enabled");
+      s.tauntCd = num(c, "skills.taunt.cooldown-sec");
+      s.corpseSec = Math.max(2.8, num(c, "skills.death.corpse-sec"));
+      s.lookOn = bool(c, "skills.look.enabled");
+      s.attackAlt = bool(c, "skills.attack.alternate");
       S = s;
    }
 
@@ -261,6 +301,11 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
 
    private double lastTx, lastTz;
    private boolean hasLast;
+
+   private boolean introDone, atkAlt;
+   private int age, hurtCdT, staggerCdT, tauntCdT, deathT;
+   private final ArrayDeque<double[]> dmgLog = new ArrayDeque<>();   // {тик, урон} для оглушения
+   private Player lastTarget;
 
    public NetherBoss(FullChunk chunk, CompoundTag nbt) { super(chunk, nbt); }
 
@@ -302,11 +347,15 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
    void play(String anim) { send(anim, "query.any_animation_finished"); }
 
    /** остановить анимацию (нужно для зацикленной rage_loop) */
-   private void stopAnim(String anim) { send(anim, "1.0"); }
+   private void stopAnim(String anim) {
+      send(anim, "1.0");
+      if (anim.equals("rage_loop")) send("rage_walk", "1.0");
+   }
 
    private void startLoop() {
       if (!raging) return;
       play("rage_loop");
+      play("rage_walk");   // тяжёлая походка в ярости (слой поверх rage_loop)
       loopT = Math.max(20, ticks(S.loopResend));
    }
 
@@ -318,8 +367,74 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
          cur = null;
          turning = false;
          play("death");
+         level.addSound(this, Sound.MOB_RAVAGER_DEATH, 1.5f, 0.6f);
+         setNameTagVisible(false);
       }
       super.kill();
+   }
+
+   /** тело держим на месте, пока играет анимация смерти (ядро по умолчанию убирает его через 0.5 с) */
+   private boolean deadTick() {
+      deathT++;
+      if (deathT == ticks(2.28)) {
+         level.addSound(this, Sound.RANDOM_EXPLODE, 1.2f, 0.6f);
+         ring(3.5, null);   // тело ударилось о землю
+      }
+      physics(1);
+      updateMovement();
+      if (deathT >= ticks(S.corpseSec)) {
+         level.addSound(this, Sound.MOB_WITHER_DEATH, 1f, 1.2f);
+         despawnFromAll();
+         close();
+         return false;
+      }
+      return true;
+   }
+
+   // ---------- реакция на удары ----------
+
+   @Override public boolean attack(EntityDamageEvent ev) {
+      if (isAlive() && cur == Kind.SPAWN) {   // во время появления неуязвим
+         ev.setCancelled(true);
+         return false;
+      }
+      boolean r = super.attack(ev);
+      if (r && !ev.isCancelled() && isAlive()) onHurt(ev, ev.getFinalDamage());
+      return r;
+   }
+
+   private void onHurt(EntityDamageEvent ev, double dmg) {
+      Settings s = S;
+      dmgLog.addLast(new double[]{age, dmg});
+      int win = ticks(s.staggerWindow);
+      while (!dmgLog.isEmpty() && age - dmgLog.peekFirst()[0] > win) dmgLog.pollFirst();
+      double acc = 0;
+      for (double[] e : dmgLog) acc += e[1];
+      double max = getMaxHealth();
+
+      // оглушение: много урона за короткое время, пока босс не занят умением
+      if (s.staggerOn && staggerCdT <= 0 && cur == null && !turning && acc >= max * s.staggerPct / 100.0) {
+         staggerCdT = ticks(s.staggerCd);
+         dmgLog.clear();
+         cast(Kind.STAGGER, null);
+         return;
+      }
+      if (!s.hurtOn || hurtCdT > 0) return;
+      hurtCdT = ticks(s.hurtCd);
+      boolean heavy = dmg >= max * s.hurtHeavyPct / 100.0;
+      String an = "hurt_l";
+      if (ev instanceof EntityDamageByEntityEvent e && e.getDamager() != null) {
+         double rel = wrap(yawTo(e.getDamager().x - x, e.getDamager().z - z) - yaw);
+         if (Math.abs(rel) > 125) an = "hurt_b";
+         else {
+            boolean right = rel > 0;
+            if (s.hurtMirror) right = !right;
+            an = right ? "hurt_r" : "hurt_l";
+         }
+      }
+      if (heavy) an = "hurt_heavy";
+      play(an);
+      level.addSound(this, heavy ? Sound.MOB_RAVAGER_HURT : Sound.MOB_IRONGOLEM_HIT, 1f, heavy ? 0.7f : 0.8f);
    }
 
    // ---------- вспомогательное ----------
@@ -438,7 +553,12 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       cd[k.ordinal()] = ticks(sk.cd * cdMult);
       gcd = ticks(s.gcd * cdMult);
       if (t != null) { lastTx = t.x; lastTz = t.z; hasLast = true; face(yawTo(t.x - x, t.z - z)); }
-      play(k.anim);
+      String an = k.anim;
+      if (k == Kind.ATTACK && s.attackAlt) {   // чередуем прямой и обратный удар
+         if (atkAlt) an = "attack_b";
+         atkAlt = !atkAlt;
+      }
+      play(an);
 
       switch (k) {
          case ATTACK -> {
@@ -520,6 +640,13 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
                }
             }
          }
+         case SPAWN -> {
+            ev(0, () -> level.addSound(this, Sound.MOB_WARDEN_EMERGE, 1.6f, 0.7f));
+            ev(ticks(1.72), () -> level.addSound(this, Sound.MOB_RAVAGER_ROAR, 1.6f, 0.7f));
+            ev(ticks(2.12), () -> ring(5, Sound.RANDOM_EXPLODE));   // топот в конце
+         }
+         case STAGGER -> ev(0, () -> level.addSound(this, Sound.MOB_RAVAGER_STUN, 1.2f, 0.8f));
+         case TAUNT -> ev(ticks(0.5), () -> level.addSound(this, Sound.MOB_RAVAGER_CELEBRATE, 1.4f, 0.8f));
          case RAGE -> {
             ev(0, () -> level.addSound(this, Sound.MOB_ENDERDRAGON_GROWL, 1.5f, 0.7f));
             ev(ticks(s.stompSec), () -> {
@@ -562,16 +689,38 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
 
    @Override public boolean onUpdate(int tick) {
       if (closed) return false;
+      if (!isAlive()) return deadTick();
       int diff = Math.max(1, tick - lastUpdate);
       boolean up = super.onUpdate(tick);
-      if (!isAlive()) return up;
+      if (!isAlive()) return true;
       Settings s = S;
+      age += diff;
+      hurtCdT -= diff;
+      staggerCdT -= diff;
+      tauntCdT -= diff;
 
       for (int i = 0; i < cd.length; i++) if (cd[i] > 0) cd[i] -= diff;
       gcd -= diff;
       turnCd -= diff;
       Player t = target();
       if (t != null) { lastTx = t.x; lastTz = t.z; hasLast = true; }
+
+      // насмешка: игрок, за которым охотился босс, погиб
+      if (lastTarget != null && !lastTarget.isAlive()) {
+         if (s.tauntOn && cur == null && !turning && tauntCdT <= 0 && hasLast) {
+            tauntCdT = ticks(s.tauntCd);
+            face(yawTo(lastTarget.x - x, lastTarget.z - z));
+            cast(Kind.TAUNT, null);
+         }
+         lastTarget = null;
+      }
+      if (t != null) lastTarget = t;
+
+      // появление: один раз, когда босс впервые увидел игрока
+      if (!introDone) {
+         if (!s.introOn) introDone = true;
+         else if (t != null && cur == null && !turning) { introDone = true; cast(Kind.SPAWN, t); }
+      }
 
       // ярость: один раз, когда HP ниже порога; ждём, пока закончится текущее умение
       if (!raged && s.rageOn && cur == null && !turning && getHealth() <= getMaxHealth() * s.ragePct / 100.0) {
@@ -627,6 +776,19 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
                move(dx / len * sp, 0, dz / len * sp);
             }
          }
+      }
+      // голова следит за целью (клиентская анимация look читает разницу headYaw - yaw)
+      if (s.lookOn && cur == null && !turning && t != null) {
+         double dx = t.x - x, dz = t.z - z;
+         double want = Math.max(-70, Math.min(70, wrap(yawTo(dx, dz) - yaw)));
+         double have = wrap(headYaw - yaw);
+         have += Math.max(-9, Math.min(9, want - have));
+         headYaw = yaw + have;
+         double dy = (t.y + t.getEyeHeight()) - (y + 2.7), dh = Math.max(0.5, Math.sqrt(dx * dx + dz * dz));
+         pitch = Math.max(-30, Math.min(30, -Math.toDegrees(Math.atan2(dy, dh))));
+      } else if (headYaw != yaw || pitch != 0) {
+         headYaw = yaw;
+         pitch = 0;
       }
       updateMovement();
       return true;
