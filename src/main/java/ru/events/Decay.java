@@ -88,6 +88,7 @@ public final class Decay implements Listener {
       c.save();
       customOk = NetherBoss.register(pl);
       schedule();
+      film(false); // на случай, если сервер упал во время ивента
    }
 
    private void def(String k, Object v) { if (!c.exists(k)) c.set(k, v); }
@@ -169,6 +170,46 @@ public final class Decay implements Listener {
       return "§aРамка убрана";
    }
 
+   /** адская плёнка внутри рамки: on = поставить, иначе убрать */
+   private void film(boolean on) {
+      int[] b = box();
+      if (b == null) return;
+      pl.getServer().loadLevel(c.getString("frame.world"));
+      Level l = pl.getServer().getLevelByName(c.getString("frame.world"));
+      if (l == null) return;
+      boolean flatX = b[0] == b[3];
+      for (int x = flatX ? b[0] : b[0] + 1; x <= (flatX ? b[3] : b[3] - 1); x++)
+         for (int y = b[1] + 1; y < b[4]; y++)
+            for (int z = flatX ? b[2] + 1 : b[2]; z <= (flatX ? b[5] - 1 : b[5]); z++) {
+               int id = l.getBlockIdAt(x, y, z);
+               if (on ? id != 90 : id == 90) l.setBlock(new Vector3(x, y, z), on ? Block.get(90, flatX ? 2 : 1) : Block.get(0), true, false);
+            }
+   }
+
+   @EventHandler
+   public void onPortalEnter(cn.nukkit.event.entity.EntityPortalEnterEvent e) {
+      cn.nukkit.entity.Entity en = e.getEntity();
+      for (int dx = -1; dx <= 1; dx++)
+         for (int dz = -1; dz <= 1; dz++)
+            if (inFrame(en.getLevel(), en.x + dx, en.y, en.z + dz)) {
+               e.setCancelled();
+               return;
+            }
+   }
+
+   /** обычный телепорт в ад из нашей рамки запрещён */
+   @EventHandler
+   public void onNetherTravel(PlayerTeleportEvent e) {
+      Location f = e.getFrom();
+      if (e.getCause() != PlayerTeleportEvent.TeleportCause.NETHER_PORTAL) return;
+      for (int dx = -1; dx <= 1; dx++)
+         for (int dz = -1; dz <= 1; dz++)
+            if (inFrame(f.getLevel(), f.x + dx, f.y, f.z + dz)) {
+               e.setCancelled();
+               return;
+            }
+   }
+
    // ---------- запуск / стоп ----------
    String start() {
       if (running) return "§cУже идёт";
@@ -176,6 +217,7 @@ public final class Decay implements Listener {
       if (loc("top") == null || loc("exit") == null || loc("boss") == null) return "§cЗадай точки top, boss и exit";
       if (loc("exit").getLevel() == arena()) return "§cТочка exit должна быть в другом мире";
       running = true;
+      film(true);
       bossDead = false;
       bossHp = c.getInt("boss-hp");
       dmg.clear();
@@ -190,6 +232,7 @@ public final class Decay implements Listener {
    void stop() {
       if (!running) return;
       running = false;
+      film(false);
       Location exit = loc("exit");
       Level a = arena();
       if (a != null && exit != null) for (Player p : new ArrayList<>(a.getPlayers().values())) p.teleport(exit);
@@ -222,10 +265,7 @@ public final class Decay implements Listener {
       Level fl = pl.getServer().getLevelByName(c.getString("frame.world"));
       Location top = loc("top");
       if (fl != null && b != null) {
-         for (int x = b[0]; x <= b[3]; x++)
-            for (int y = b[1] + 1; y < b[4]; y++)
-               for (int z = b[2]; z <= b[5]; z++)
-                  if (new Random().nextInt(3) == 0) fl.addParticleEffect(new Vector3(x + 0.5, y + 0.5, z + 0.5), "minecraft:obsidian_glow_dust_particle");
+         film(true);
          if (top != null) for (Player p : new ArrayList<>(fl.getPlayers().values()))
             if (inFrame(fl, p.x, p.y, p.z)) {
                p.teleport(top);
