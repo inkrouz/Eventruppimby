@@ -293,14 +293,15 @@ public final class Decay implements Listener {
          }
       }
       if (!bossDead) {
-         if (boss == null || boss.closed) spawnBoss();
-         if (boss != null && !boss.closed) {
-            bossHp = boss.getHealth();
-            boss.setNameTag("§4§lСтраж Распада\n§c❤ " + (int) Math.ceil(bossHp) + "§7/§c" + c.getInt("boss-hp"));
+         if (boss != null && !boss.isAlive()) {
+            // босс уже мёртв, а событие смерти почему-то не дошло: засчитываем смерть сами
+            bossDown(boss, killerOf(boss));
+         } else {
+            if (boss == null || boss.closed) spawnBoss();
+            if (boss != null && !boss.closed) bossHp = boss.getHealth();
          }
       }
-      String bar = "§5Распад §7| осталось §e" + ActiveEvent.fmt((endAt - now) / 1000);
-      for (Player p : a.getPlayers().values()) p.sendTip(bar);
+      // таймер над хотбаром и босс-бар убраны
    }
 
    private void prepare(Entity e, int hp) {
@@ -322,9 +323,11 @@ public final class Decay implements Listener {
          boss = Entity.createEntity(type.equalsIgnoreCase("custom") ? "WitherSkeleton" : type, s);
       }
       if (boss == null) return;
-      float hp = bossHp;
+      // никогда не возрождаем босса с хп меньше 1: иначе он тут же «умирал» (фейк-смерть)
+      float hp = Math.max(1f, bossHp);
       prepare(boss, c.getInt("boss-hp"));
       boss.setHealth(hp);
+      boss.setNameTag("§4§lСтраж Распада");
       boss.setNameTagVisible(true);
       boss.setNameTagAlwaysVisible(true);
    }
@@ -339,11 +342,15 @@ public final class Decay implements Listener {
       names.put(p.getUniqueId(), p.getName());
    }
 
+   private static Player killerOf(Entity en) {
+      return en.getLastDamageCause() instanceof EntityDamageByEntityEvent d && d.getDamager() instanceof Player p ? p : null;
+   }
+
    @EventHandler
    public void onDeath(EntityDeathEvent e) {
       Entity en = e.getEntity();
       boolean don = c.getBoolean("don-currency");
-      Player killer = en.getLastDamageCause() instanceof EntityDamageByEntityEvent d && d.getDamager() instanceof Player p ? p : null;
+      Player killer = killerOf(en);
       if (mobs.remove(en.getId())) {
          e.setDrops(new Item[0]);
          if (killer == null) return;
@@ -351,23 +358,33 @@ public final class Decay implements Listener {
          if (Eco.add(pl, killer.getUniqueId(), killer.getName(), don, coins, "decay mob")) killer.sendTip("§6+" + coins + " монет");
          drop(en, "mob-loot", c.getInt("mob-item-chance"));
       } else if (running && en == boss && !bossDead) {
-         bossDead = true;
          e.setDrops(new Item[0]);
-         drop(en, "boss-loot", 100);
-         double total = dmg.values().stream().mapToDouble(Double::doubleValue).sum();
-         List<Map.Entry<UUID, Double>> top = new ArrayList<>(dmg.entrySet());
-         top.sort((x, y) -> Double.compare(y.getValue(), x.getValue()));
-         StringBuilder msg = new StringBuilder("§4§lСтраж Распада повержен!");
-         int place = 1;
-         for (Map.Entry<UUID, Double> en2 : top) {
-            long reward = (long) (c.getInt("damage-pool") * en2.getValue() / total);
-            Eco.add(pl, en2.getKey(), names.get(en2.getKey()), don, reward, "decay boss damage");
-            if (place <= 3) msg.append("\n§e").append(place++).append(". §f").append(names.get(en2.getKey())).append(" §7урон ").append(en2.getValue().intValue()).append(" §6+").append(reward);
-         }
-         if (killer != null && Eco.add(pl, killer.getUniqueId(), killer.getName(), don, c.getInt("kill-reward"), "decay boss kill"))
-            msg.append("\n§7Добил: §f").append(killer.getName()).append(" §6+").append(c.getInt("kill-reward"));
-         pl.getServer().broadcastMessage(msg.toString());
+         bossDown(en, killer);
       }
+   }
+
+   /** босс повержен: лут, награды, сообщение. Вызывается ровно один раз */
+   private void bossDown(Entity en, Player killer) {
+      if (bossDead) return;
+      bossDead = true;
+      boolean don = c.getBoolean("don-currency");
+      drop(en, "boss-loot", 100);
+      double total = dmg.values().stream().mapToDouble(Double::doubleValue).sum();
+      List<Map.Entry<UUID, Double>> top = new ArrayList<>(dmg.entrySet());
+      top.sort((x, y) -> Double.compare(y.getValue(), x.getValue()));
+      StringBuilder msg = new StringBuilder("§4§lСтраж Распада повержен!");
+      int place = 1;
+      if (total > 0) {
+         for (Map.Entry<UUID, Double> en2 : top) {
+            String nm = names.getOrDefault(en2.getKey(), "?");
+            long reward = (long) (c.getInt("damage-pool") * en2.getValue() / total);
+            Eco.add(pl, en2.getKey(), nm, don, reward, "decay boss damage");
+            if (place <= 3) msg.append("\n§e").append(place++).append(". §f").append(nm).append(" §7урон ").append(en2.getValue().intValue()).append(" §6+").append(reward);
+         }
+      }
+      if (killer != null && Eco.add(pl, killer.getUniqueId(), killer.getName(), don, c.getInt("kill-reward"), "decay boss kill"))
+         msg.append("\n§7Добил: §f").append(killer.getName()).append(" §6+").append(c.getInt("kill-reward"));
+      pl.getServer().broadcastMessage(msg.toString());
    }
 
    private void drop(Entity at, String key, int chance) {
