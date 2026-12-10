@@ -2,64 +2,36 @@
   "namespace": "hud",
   "hud_actionbar_text": {
     "type": "panel",
-    "size": [
-      "100%",
-      "100%"
-    ],
-    "offset": [
-      0,
-      0
-    ],
-    "$evhud_x": -40,
-    "$evhud_y": 8,
-    "$evhud_scale": 1.3,
+    "size": ["100%", "100%"],
+    "offset": [0, 0],
+    "$evhud_x": -44,
+    "$evhud_y": 12,
+    "$evhud_scale": 1.15,
     "controls": [
       {
         "evhud_label": {
           "type": "label",
           "anchor_from": "top_right",
           "anchor_to": "top_right",
-          "offset": [
-            "$evhud_x",
-            "$evhud_y"
-          ],
-          "max_size": [
-            "60%",
-            "100%"
-          ],
+          "offset": ["$evhud_x", "$evhud_y"],
+          "max_size": ["55%", "100%"],
           "color": "$tool_tip_text",
           "layer": 31,
           "text": "$actionbar_text",
-          "text_alignment": "right",
+          "text_alignment": "left",
           "font_scale_factor": "$evhud_scale",
           "shadow": true,
           "localize": false,
           "controls": [
             {
-              "evhud_plate_title": {
+              "evhud_panel": {
                 "type": "image",
-                "texture": "textures/ui/ruppim_hud_title",
+                "texture": "textures/ui/ruppim_hud_panel",
                 "nineslice_size": 3,
-                "anchor_from": "top_left",
-                "anchor_to": "top_left",
-                "size": [
-                  "100%",
-                  "50% - 1px"
-                ],
-                "layer": 30
-              }
-            },
-            {
-              "evhud_plate_coords": {
-                "type": "image",
-                "texture": "textures/ui/ruppim_hud_coords",
-                "nineslice_size": 3,
-                "anchor_from": "bottom_left",
-                "anchor_to": "bottom_left",
-                "size": [
-                  "100%",
-                  "50% - 1px"
-                ],
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "offset": [0, -1],
+                "size": ["100% + 8px", "100% + 8px"],
                 "layer": 30
               }
             }

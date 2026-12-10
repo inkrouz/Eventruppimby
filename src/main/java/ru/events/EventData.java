@@ -49,6 +49,10 @@ public class EventData {
    public int randMin = 0;
    public int randMax = 1000;
    public int yOffset = 0;
+   /** вечная структура (mode 2): раз во сколько секунд откат */
+   public int regenEvery = 300;
+   /** за сколько секунд предупредить игроков рядом */
+   public int regenWarn = 10;
    public List<String> times = new ArrayList<>();
    public List<LootSet> sets = new ArrayList<>();
    public List<EventPoint> points = new ArrayList<>();
@@ -57,6 +61,11 @@ public class EventData {
    public EventData(String name) {
       this.name = name;
       this.title = "§l§d" + name;
+   }
+
+   /** вечная структура с регенерацией */
+   public boolean isRegen() {
+      return this.eternal && this.mode == 2;
    }
 
    public static EventData load(File f) {
@@ -107,6 +116,8 @@ public class EventData {
          d.randMin = c.getInt("randMin", 0);
          d.randMax = c.getInt("randMax", 1000);
          d.yOffset = c.getInt("yOffset", 0);
+         d.regenEvery = c.getInt("regenEvery", 300);
+         d.regenWarn = c.getInt("regenWarn", 10);
          d.times = new ArrayList<>(c.getStringList("times"));
          ConfigSection ls = c.getSection("lootsets");
 
@@ -217,6 +228,8 @@ public class EventData {
       c.set("randMin", this.randMin);
       c.set("randMax", this.randMax);
       c.set("yOffset", this.yOffset);
+      c.set("regenEvery", this.regenEvery);
+      c.set("regenWarn", this.regenWarn);
       c.set("times", this.times);
 
       for (int i = 0; i < this.sets.size(); i++) {

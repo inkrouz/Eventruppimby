@@ -11,6 +11,24 @@
 # ══════════════════════════════════════════════════════════════
 hud:
   enabled: true
+  # panel - тёмная панель как на NeverTime: переливающееся название, «Статус», «Координаты»
+  # classic - старые две строки (название и координаты)
+  style: panel
+  # название с градиентом по буквам и переливом; палитры: purple, gold, aqua, red, green
+  title-gradient: true
+  title-palette: purple
+  title-animate: true
+  title-upper: true
+  labels:
+    status: "§7Статус: "
+    coords: "§7Координаты: "
+  # текст строки «Статус» по состояниям ({opened} {total} {left} работают)
+  status:
+    countdown: "§eскоро откроется"
+    open: "§aоткрыт"
+    raid: "§cнужен ключ §7{opened}/{total}"
+    raid-closing: "§6скоро исчезнет"
+    blocks: "§f{left}§7/§f{total}"
   # табло показывает один блок: ближайший к игроку ивент (две плашки: название и координаты)
   # кому показывать: all - всем игрокам сервера, world - только игрокам в мире ивента
   audience: all
@@ -27,7 +45,7 @@ hud:
     raid:
       show: true
       line1: "{title}"
-      line2: "§fX: {x}  Y: {y}  Z: {z} §8| §cнужен ключ §7{opened}/{total}"
+      line2: "§fX: {x}  Y: {y}  Z: {z}"
     raid-closing:
       show: true
       line1: "{title}"
@@ -35,7 +53,7 @@ hud:
     blocks:
       show: true
       line1: "{title}"
-      line2: "§fX: {x}  Y: {y}  Z: {z} §8| §f{left}/{total}"
+      line2: "§fX: {x}  Y: {y}  Z: {z}"
   # свои настройки для конкретного ивента (по его имени). Пример:
   # events:
   #   мой_ивент:

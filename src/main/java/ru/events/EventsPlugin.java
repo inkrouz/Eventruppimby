@@ -60,6 +60,7 @@ public class EventsPlugin extends PluginBase implements Listener {
    private String lastMinute = "";
 
    Decay decay;
+   Regen regen;
    final Hud hud = new Hud();
 
    public void onEnable() {
@@ -78,6 +79,17 @@ public class EventsPlugin extends PluginBase implements Listener {
       this.getServer().getPluginManager().registerEvents(this, this);
       this.decay = new Decay(this);
       this.getServer().getPluginManager().registerEvents(this.decay, this);
+      this.regen = new Regen(this);
+      this.getServer().getPluginManager().registerEvents(this.regen, this);
+      this.getServer().getScheduler().scheduleRepeatingTask(this, new Task() {
+         public void onRun(int t) {
+            try {
+               EventsPlugin.this.regen.tickFast();
+            } catch (Throwable ex) {
+               EventsPlugin.this.getLogger().warning("Regen: " + ex);
+            }
+         }
+      }, 1);
       this.getServer().getScheduler().scheduleRepeatingTask(this, new Task() {
          public void onRun(int t) {
             EventsPlugin.this.decay.tick();
@@ -133,6 +145,10 @@ public class EventsPlugin extends PluginBase implements Listener {
 
       for (ActiveEvent ev : new ArrayList<>(this.active.values())) {
          ev.finish(true);
+      }
+
+      if (this.regen != null) {
+         this.regen.stopAll();
       }
 
       LootEditor.cleanupAll();
@@ -258,6 +274,10 @@ public class EventsPlugin extends PluginBase implements Listener {
    }
 
    public void stopAll(EventData d) {
+      if (this.regen != null) {
+         this.regen.stop(d, true);
+      }
+
       for (ActiveEvent ev : new ArrayList<>(this.active.values())) {
          if (ev.d == d) {
             ev.finish(false);
@@ -332,8 +352,9 @@ public class EventsPlugin extends PluginBase implements Listener {
       }
       String l1 = c.exists(own + "line1") ? c.getString(own + "line1", "") : c.getString(sp + "line1", "{title}");
       String l2 = c.exists(own + "line2") ? c.getString(own + "line2", "") : c.getString(sp + "line2", "§7{x} {y} {z}");
-      String[] out = new String[]{l1, l2};
-      for (int i = 0; i < 2; i++) {
+      String st = c.exists(ep + "status." + stateKey) ? c.getString(ep + "status." + stateKey, "") : c.getString("hud.status." + stateKey, defStatus(stateKey));
+      String[] out = new String[]{l1, l2, st};
+      for (int i = 0; i < 3; i++) {
          out[i] = hudColor(this.fill(out[i], ev, time))
             .replace("{opened}", String.valueOf(ev.openedCount()))
             .replace("{total}", String.valueOf(ev.slotCount()))
@@ -342,6 +363,25 @@ public class EventsPlugin extends PluginBase implements Listener {
       }
       return out;
    }
+
+   private static String defStatus(String k) {
+      switch (k) {
+         case "countdown":
+            return "§eскоро откроется";
+         case "open":
+            return "§aоткрыт";
+         case "raid":
+            return "§cнужен ключ §7{opened}/{total}";
+         case "raid-closing":
+            return "§6скоро исчезнет";
+         case "blocks":
+            return "§f{left}§7/§f{total}";
+         default:
+            return "";
+      }
+   }
+
+   private int hudFrame = 0;
 
    /** Раз в секунду собирает табло для каждого игрока. */
    private void hudTick() {
@@ -354,6 +394,7 @@ public class EventsPlugin extends PluginBase implements Listener {
       int max = 1;
       boolean worldOnly = "world".equalsIgnoreCase(this.getConfig().getString("hud.audience", "all"));
 
+      this.hudFrame++;
       List<ActiveEvent> evs = new ArrayList<>();
       java.util.Map<ActiveEvent, String[]> lines = new java.util.HashMap<>();
       for (ActiveEvent ev : new ArrayList<>(this.active.values())) {
@@ -372,7 +413,7 @@ public class EventsPlugin extends PluginBase implements Listener {
          int n = 0;
          String[] dl = this.decay == null ? null : this.decay.hudFor(p);
          if (dl != null) {
-            addHud(out, dl);
+            this.addHud(out, dl);
             n++;
          }
          List<ActiveEvent> mine = new ArrayList<>();
@@ -386,7 +427,7 @@ public class EventsPlugin extends PluginBase implements Listener {
             if (n >= max) {
                break;
             }
-            addHud(out, lines.get(ev));
+            this.addHud(out, lines.get(ev));
             n++;
          }
          if (out.isEmpty()) {
@@ -399,9 +440,67 @@ public class EventsPlugin extends PluginBase implements Listener {
       this.hud.hideAllExcept(shown);
    }
 
-   /** Блок табло всегда ровно две строки (пак рисует под каждую свою плашку); пустая строка заменяется пробелом. */
-   private static void addHud(List<String> out, String[] l) {
+   /** Палитры для переливающегося заголовка (в т.ч. цвета Bedrock: §u аметист, §p золото, §s алмаз, §q изумруд, §m редстоун). */
+   private static final Map<String, String[]> PALETTES = new HashMap<>();
+
+   static {
+      PALETTES.put("purple", new String[]{"§5", "§u", "§d", "§f", "§d", "§u"});
+      PALETTES.put("gold", new String[]{"§6", "§p", "§g", "§e", "§g", "§p"});
+      PALETTES.put("aqua", new String[]{"§3", "§s", "§b", "§f", "§b", "§s"});
+      PALETTES.put("red", new String[]{"§4", "§m", "§c", "§6", "§c", "§m"});
+      PALETTES.put("green", new String[]{"§2", "§q", "§a", "§f", "§a", "§q"});
+   }
+
+   /** Заголовок с градиентом по буквам (как «NEVERTIME»), с переливом раз в секунду. */
+   private String gradientTitle(String title) {
+      cn.nukkit.utils.Config c = this.getConfig();
+      String plain = title.replaceAll("§[0-9a-zA-Z]", "").trim();
+      if (plain.isEmpty() || !c.getBoolean("hud.title-gradient", true)) {
+         return title;
+      }
+      if (c.getBoolean("hud.title-upper", true)) {
+         plain = plain.toUpperCase();
+      }
+      String[] pal = PALETTES.getOrDefault(c.getString("hud.title-palette", "purple").toLowerCase(), PALETTES.get("purple"));
+      int shift = c.getBoolean("hud.title-animate", true) ? this.hudFrame : 0;
+      StringBuilder sb = new StringBuilder();
+      int i = 0;
+      for (int cp : plain.codePoints().toArray()) {
+         if (cp == ' ') {
+            sb.append(' ');
+            continue;
+         }
+         sb.append(pal[Math.floorMod(i - shift, pal.length)]).append("§l").appendCodePoint(cp);
+         i++;
+      }
+      return sb.toString();
+   }
+
+   /**
+    * Блок табло в стиле «NeverTime»: одна тёмная панель (рисует пак RuppimHud),
+    * сверху переливающееся название, ниже строки «подпись: значение».
+    * hud.style: classic - старый вид (две строки: название и координаты).
+    */
+   private void addHud(List<String> out, String[] l) {
       if (l[0].isEmpty() && l[1].isEmpty()) {
+         return;
+      }
+      if (!"classic".equalsIgnoreCase(this.getConfig().getString("hud.style", "panel"))) {
+         String coords = l[1]
+            .replaceFirst("\\s*(?:§[0-9a-zA-Z])*\\|.*$", "")
+            .replaceFirst("^§7(-?\\d+) (-?\\d+) (-?\\d+)", "§fX: $1  Y: $2  Z: $3")
+            .replaceFirst("^(?:§[0-9a-zA-Z])*X: (-?\\d+)\\s+Y: (-?\\d+)\\s+Z: (-?\\d+)", hudColor(this.getConfig().getString("hud.labels.coords", "§7Координаты: ")).replace("$", "\\$") + "§f$1§7, §f$2§7, §f$3");
+         String lbl = this.getConfig().getString("hud.labels.status", "§7Статус: ");
+         if (!out.isEmpty()) {
+            out.add(" ");
+         }
+         out.add(" " + (l[0].isEmpty() ? " " : this.gradientTitle(l[0])) + " ");
+         if (l.length > 2 && l[2] != null && !l[2].isEmpty()) {
+            out.add("§r " + hudColor(lbl) + l[2] + " ");
+         }
+         if (!coords.isEmpty()) {
+            out.add("§r " + coords + " ");
+         }
          return;
       }
       // пробел по краям - отступ текста от края плашки (плашка по ширине текста)
@@ -648,8 +747,34 @@ public class EventsPlugin extends PluginBase implements Listener {
       return this.startRaid(d, p);
    }
 
+   /** Вечная структура: регенерация области + (если в ней есть сундуки и лут) вечные сундуки. */
+   private String startRegen(EventData d, int delaySec) {
+      String err = this.regen.start(d);
+      if (err != null) {
+         return err;
+      }
+
+      if (!d.running) {
+         d.running = true;
+         d.save(this.eventFile(d.name));
+      }
+
+      if (!d.points.isEmpty() && hasLoot(d) && !this.hasInstances(d)) {
+         Level lv = this.getLevel(d.world);
+         if (lv != null) {
+            ActiveEvent ev = new ActiveEvent(this, d, lv, null, d.ox, d.oy, d.oz);
+            this.active.put(ev.instKey, ev);
+            ev.onPlaced(delaySec);
+         }
+      }
+
+      return null;
+   }
+
    public String start(EventData d, int delaySec) {
-      if (d.raid && !d.eternal) {
+      if (d.isRegen()) {
+         return this.startRegen(d, delaySec);
+      } else if (d.raid && !d.eternal) {
          return this.startRaid(d, null);
       } else if (this.hasInstances(d)) {
          return "Ивент уже запущен";
@@ -753,6 +878,14 @@ public class EventsPlugin extends PluginBase implements Listener {
 
    void tick() {
       LootEditor.sweep(this);
+      if (this.regen != null) {
+         try {
+            this.regen.tickSecond();
+         } catch (Exception ex) {
+            this.getLogger().error("regen", ex);
+         }
+      }
+
       FakeChest.sweep(this);
 
       for (ActiveEvent ev : new ArrayList<>(this.active.values())) {
@@ -1322,6 +1455,7 @@ public class EventsPlugin extends PluginBase implements Listener {
          return true;
       } else {
          Player p = s instanceof Player ? (Player)s : null;
+         int[] end = new int[]{a.length};
          if (a.length != 0 && !a[0].equalsIgnoreCase("menu")) {
             String var6 = a[0].toLowerCase();
             switch (var6) {
@@ -1348,7 +1482,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                      s.sendMessage("Только в игре");
                      return true;
                   } else {
-                     EventData dx = a.length > 1 ? this.events.get(a[1].toLowerCase()) : null;
+                     EventData dx = this.byArgs(a, 1, end);
                      if (dx == null) {
                         s.sendMessage("§6[Event] §f§c/event save <имя> - сохранить постройку из выделения");
                         return true;
@@ -1362,12 +1496,12 @@ public class EventsPlugin extends PluginBase implements Listener {
                      s.sendMessage("Только в игре");
                      return true;
                   } else {
-                     EventData dx = a.length > 1 ? this.events.get(a[1].toLowerCase()) : null;
+                     EventData dx = this.byArgs(a, 1, end);
                      if (dx == null) {
                         s.sendMessage("§6[Event] §f§c/event holo <имя> [reset]");
                         return true;
                      } else {
-                        if (a.length > 2 && a[2].equalsIgnoreCase("reset")) {
+                        if (end[0] < a.length && a[end[0]].equalsIgnoreCase("reset")) {
                            this.resetHolo(dx);
                            s.sendMessage("§6[Event] §fГолограмма вернулась на место по умолчанию");
                         } else {
@@ -1391,13 +1525,13 @@ public class EventsPlugin extends PluginBase implements Listener {
                      s.sendMessage("Только в игре");
                      return true;
                   } else {
-                     EventData dx = a.length > 1 ? this.events.get(a[1].toLowerCase()) : null;
+                     EventData dx = this.byArgs(a, 1, end);
                      if (dx == null) {
                         s.sendMessage("§6[Event] §f§c/event key <имя> [кол-во]");
                         return true;
                      }
 
-                     int n = a.length > 2 ? Math.max(1, Math.min(64, parseIntSafe(a[2], 1))) : 1;
+                     int n = end[0] < a.length ? Math.max(1, Math.min(64, parseIntSafe(a[end[0]], 1))) : 1;
 
                      for (Item left : p.getInventory().addItem(new Item[]{this.makeKey(dx, n)})) {
                         p.getLevel().dropItem(p, left);
@@ -1442,7 +1576,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                      s.sendMessage("Только в игре");
                      return true;
                   } else {
-                     EventData dx = a.length > 1 ? this.events.get(a[1].toLowerCase()) : null;
+                     EventData dx = this.byArgs(a, 1, end);
                      ActiveEvent target = null;
 
                      for (ActiveEvent evx : this.active.values()) {
@@ -1467,18 +1601,18 @@ public class EventsPlugin extends PluginBase implements Listener {
                   }
 
                   for (EventData dx : this.events.values()) {
-                     String tag = dx.eternal ? (dx.mode == 1 ? " §d[вечный блок]" : " §d[вечный сундук]") : (dx.raid ? " §d[постройка]" : "");
+                     String tag = Gui.tag(dx);
                      s.sendMessage("§e" + dx.name + " §7- " + dx.title + tag + (this.isRunning(dx) ? " §a[идёт]" : ""));
                   }
 
                   return true;
                case "start":
-                  EventData d = a.length > 1 ? this.events.get(a[1].toLowerCase()) : null;
+                  EventData d = this.byArgs(a, 1, end);
                   if (d == null) {
                      s.sendMessage("§6[Event] §f§c/event start <имя> [время]");
                      return true;
                   } else {
-                     int delay = a.length > 2 ? parseTime(a[2]) : d.delay;
+                     int delay = end[0] < a.length ? parseTime(a[end[0]]) : d.delay;
                      if (delay <= 0) {
                         s.sendMessage("§6[Event] §f§cФормат времени: 90, 5m, 1h30m");
                         return true;
@@ -1489,7 +1623,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                      return true;
                   }
                case "stop":
-                  EventData d9 = a.length > 1 ? this.events.get(a[1].toLowerCase()) : null;
+                  EventData d9 = this.byArgs(a, 1, end);
                   if (d9 != null && this.isRunning(d9)) {
                      this.stopAll(d9);
                      s.sendMessage("§6[Event] §fИвент останавливается");
@@ -1497,6 +1631,16 @@ public class EventsPlugin extends PluginBase implements Listener {
                   }
 
                   s.sendMessage("§6[Event] §f§cИвент не запущен");
+                  return true;
+               case "regen":
+                  EventData dr = this.byArgs(a, 1, end);
+                  if (dr == null || !dr.isRegen()) {
+                     s.sendMessage("§6[Event] §f§c/event regen <имя> - восстановить вечную структуру прямо сейчас");
+                     return true;
+                  }
+
+                  String er = this.regen.now(dr);
+                  s.sendMessage("§6[Event] §f" + (er == null ? "Регенерация запущена" : "§c" + er));
                   return true;
                case "reload":
                   this.reloadConfig();
@@ -1506,7 +1650,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                   return true;
                default:
                   s.sendMessage(
-                     "§6[Event] §f/event - меню, /event pos1, /event pos2, /event save <имя>, /event holo <имя> [reset], /event start|stop <имя> [время], /event key <имя> [кол-во], /event where, /event tp [имя], /event list, /event wand, /event clean [радиус], /event reload"
+                     "§6[Event] §f/event - меню, /event pos1, /event pos2, /event save <имя>, /event holo <имя> [reset], /event start|stop <имя> [время], /event key <имя> [кол-во], /event where, /event tp [имя], /event regen <имя>, /event list, /event wand, /event clean [радиус], /event reload"
                   );
                   return true;
             }
@@ -1520,6 +1664,27 @@ public class EventsPlugin extends PluginBase implements Listener {
             return true;
          }
       }
+   }
+
+   /** Имя ивента из аргументов: имена могут быть с пробелами, берётся самое длинное совпадение. end[0] - индекс первого аргумента после имени. */
+   EventData byArgs(String[] a, int from, int[] end) {
+      for (int e = a.length; e > from; e--) {
+         String nm = String.join(" ", java.util.Arrays.copyOfRange(a, from, e)).toLowerCase();
+         EventData d = this.events.get(nm);
+         if (d != null) {
+            if (end != null) {
+               end[0] = e;
+            }
+
+            return d;
+         }
+      }
+
+      if (end != null) {
+         end[0] = Math.min(a.length, from + 1);
+      }
+
+      return null;
    }
 
    private static int parseIntSafe(String s, int def) {

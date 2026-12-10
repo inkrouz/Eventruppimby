@@ -115,9 +115,9 @@ public class Gui {
       d.save(this.pl.eventFile(d.name));
    }
 
-   private static String tag(EventData d) {
+   static String tag(EventData d) {
       if (d.eternal) {
-         return d.mode == 1 ? " §d[вечный блок]" : " §d[вечный сундук]";
+         return d.mode == 1 ? " §d[вечный блок]" : (d.mode == 2 ? " §d[вечная структура]" : " §d[вечный сундук]");
       } else {
          return d.raid ? " §d[постройка]" : "";
       }
@@ -188,12 +188,12 @@ public class Gui {
    }
 
    private void createMenu(Player p) {
-      String info = "§fОбычный ивент §7- мистик-сундук: появляется на время, потом исчезает.\n§fВечный сундук §7- стоит всегда, лут по таймеру, без объявлений.\n§fВечный блок §7- ломается несколько раз, потом возрождается.\n§6Постройка по миру §7- ты строишь свою структуру и ставишь в ней сундуки, бочки, шалкеры, эндер-сундуки (находятся сами). Она появляется по миру, контейнеры открываются секретным ключом, после открытия всех постройка исчезает.";
+      String info = "§fОбычный ивент §7- мистик-сундук: появляется на время, потом исчезает.\n§fВечный сундук §7- стоит всегда, лут по таймеру, без объявлений.\n§fВечный блок §7- ломается несколько раз, потом возрождается.\n§bВечная структура §7- твоя постройка стоит всегда, игроки могут ломать и ставить блоки, а раз в N минут она сама восстанавливается (сундуки с лутом внутри тоже работают).\n§6Постройка по миру §7- ты строишь свою структуру и ставишь в ней сундуки, бочки, шалкеры, эндер-сундуки (находятся сами). Она появляется по миру, контейнеры открываются секретным ключом, после открытия всех постройка исчезает.";
       this.menu(
          p,
          "Создать ивент",
          info,
-         Arrays.asList("Обычный ивент", "Вечный сундук", "Вечный блок", "§6Постройка по миру (своя структура + ключ)", "Назад"),
+         Arrays.asList("Обычный ивент", "Вечный сундук", "Вечный блок", "§6Постройка по миру (своя структура + ключ)", "§bВечная структура (регенерация)", "Назад"),
          i -> {
             switch (i) {
                case 0:
@@ -208,6 +208,9 @@ public class Gui {
                case 3:
                   this.createRaid(p);
                   break;
+               case 4:
+                  this.createRegen(p);
+                  break;
                default:
                   this.main(p);
             }
@@ -215,22 +218,38 @@ public class Gui {
       );
    }
 
-   private boolean validName(Player p, String nm) {
-      if (!nm.matches("[\\p{L}\\p{N}_\\-]{1,32}")) {
-         p.sendMessage("§6[Event] §f§cИмя: буквы, цифры, _ и - (без пробелов)");
-         return false;
+   /**
+    * Имя ивента: можно с пробелами, по-русски, с любыми знаками. Пустое - придумывается само (base1, base2...).
+    * Убираются только цвета и символы, которые ломают команды/файлы. null - такое имя уже занято.
+    */
+   private String pickName(Player p, String raw, String base) {
+      String nm = raw == null ? "" : raw;
+      nm = nm.replaceAll("[§&][0-9a-zA-Z]", "").replaceAll("[\\p{Cntrl}/\\\\]", "").replaceAll("\\s+", " ").trim().toLowerCase();
+      if (nm.length() > 48) {
+         nm = nm.substring(0, 48).trim();
+      }
+
+      if (nm.isEmpty()) {
+         int i = 1;
+         while (this.pl.events.containsKey(base + i)) {
+            i++;
+         }
+
+         nm = base + i;
+         p.sendMessage("§6[Event] §fНазвание пустое - назвал ивент §e" + nm);
+         return nm;
       } else if (this.pl.events.containsKey(nm)) {
          p.sendMessage("§6[Event] §f§cТакой ивент уже есть");
-         return false;
+         return null;
       } else {
-         return true;
+         return nm;
       }
    }
 
    private void create(Player p) {
-      this.custom(p, "Обычный ивент", els(new ElementInput("Название (можно по-русски, без пробелов)", "мистик", "")), r -> {
-         String nm = in(r, 0).toLowerCase();
-         if (this.validName(p, nm)) {
+      this.custom(p, "Обычный ивент", els(new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "мистик", "")), r -> {
+         String nm = this.pickName(p, in(r, 0), "ивент");
+         if (nm != null) {
             EventData d = new EventData(nm);
             this.pl.events.put(nm, d);
             this.save(d);
@@ -249,9 +268,9 @@ public class Gui {
    }
 
    private void createEternal(Player p) {
-      this.custom(p, "Вечный сундук", els(new ElementInput("Название (можно по-русски, без пробелов)", "сундук1", "")), r -> {
-         String nm = in(r, 0).toLowerCase();
-         if (this.validName(p, nm)) {
+      this.custom(p, "Вечный сундук", els(new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "сундук1", "")), r -> {
+         String nm = this.pickName(p, in(r, 0), "ивент");
+         if (nm != null) {
             EventData d = new EventData(nm);
             d.eternal = true;
             d.mode = 0;
@@ -271,9 +290,9 @@ public class Gui {
    }
 
    private void createEternalBlock(Player p) {
-      this.custom(p, "Вечный блок", els(new ElementInput("Название (можно по-русски, без пробелов)", "руда1", "")), r -> {
-         String nm = in(r, 0).toLowerCase();
-         if (this.validName(p, nm)) {
+      this.custom(p, "Вечный блок", els(new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "руда1", "")), r -> {
+         String nm = this.pickName(p, in(r, 0), "ивент");
+         if (nm != null) {
             EventData d = new EventData(nm);
             d.eternal = true;
             d.mode = 1;
@@ -294,9 +313,9 @@ public class Gui {
    }
 
    private void createRaid(Player p) {
-      this.custom(p, "Постройка по миру", els(new ElementInput("Название (можно по-русски, без пробелов)", "форт", "")), r -> {
-         String nm = in(r, 0).toLowerCase();
-         if (this.validName(p, nm)) {
+      this.custom(p, "Постройка по миру", els(new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "форт", "")), r -> {
+         String nm = this.pickName(p, in(r, 0), "ивент");
+         if (nm != null) {
             EventData d = new EventData(nm);
             d.raid = true;
             d.randomSpawn = true;
@@ -312,6 +331,45 @@ public class Gui {
             this.raidWizard(p, d);
          }
       });
+   }
+
+   private void createRegen(Player p) {
+      this.custom(
+         p,
+         "Вечная структура",
+         els(
+            new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "шахта", ""),
+            new ElementInput("Восстанавливать каждые (300, 5m, 1h)", "5m", "300")
+         ),
+         r -> {
+            String nm = this.pickName(p, in(r, 0), "структура");
+            if (nm != null) {
+               EventData d = new EventData(nm);
+               d.eternal = true;
+               d.mode = 2;
+               d.randomSpawn = false;
+               d.announce = false;
+               d.protectRadius = 0;
+               d.delay = 300;
+               d.duration = 120;
+               int ev = EventsPlugin.parseTime(in(r, 1));
+               if (ev > 0) {
+                  d.regenEvery = ev;
+               }
+
+               d.title = "§l§b" + nm;
+               this.pl.events.put(nm, d);
+               this.save(d);
+               if (this.pl.sels.containsKey(p.getName())) {
+                  String res = this.pl.saveStructure(p, d);
+                  p.sendMessage("§6[Event] §f" + res);
+               }
+
+               p.sendMessage("§6[Event] §fВечная структура создана. Выдели область топором → «Структура» → «Сохранить из выделения», потом «Запустить». Сундуки внутри + лут = вечные сундуки.");
+               this.event(p, d);
+            }
+         }
+      );
    }
 
    public void raidWizard(Player p, EventData d) {
@@ -472,9 +530,17 @@ public class Gui {
          items += s.items.size();
       }
 
-      String mode = d.eternal ? (blk ? "вечный: респавнящийся блок" : "вечный сундук с лутом") : (raid ? "постройка по миру (нужен ключ)" : "обычный");
+      String mode = d.eternal ? (blk ? "вечный: респавнящийся блок" : (d.isRegen() ? "вечная структура с регенерацией" : "вечный сундук с лутом")) : (raid ? "постройка по миру (нужен ключ)" : "обычный");
       String timing;
-      if (blk) {
+      if (d.isRegen()) {
+         long left = this.pl.regen.secondsLeft(d);
+         timing = "\n§7Восстановление каждые: §f"
+            + ActiveEvent.fmt((long)d.regenEvery)
+            + "  §7предупреждение за: §f"
+            + d.regenWarn
+            + " сек."
+            + (left >= 0L ? "\n§7До восстановления: §f" + ActiveEvent.fmt(left) + "  §7изменено блоков: §f" + this.pl.regen.dirtyCount(d) : "");
+      } else if (blk) {
          timing = "\n§7Ударов: §f"
             + d.hits
             + "  §7Вернётся через: §f"
@@ -508,7 +574,7 @@ public class Gui {
          + (d.eternal ? "" : "\n§7Спавн: §f" + (d.randomSpawn ? "случайные координаты (" + d.randMin + "-" + d.randMax + " блоков)" : "фиксированное место"))
          + "\n§7Защита от ломания: §f"
          + (d.protectRadius > 0 ? d.protectRadius + " блоков" : "выкл")
-         + (d.eternal ? "" : "\n§7Структура: §f" + (d.hasStructure ? "есть" : "нет"))
+         + (d.eternal && !d.isRegen() ? "" : "\n§7Структура: §f" + (d.hasStructure ? "есть" : "нет"))
          + "\n§7Точек: §f"
          + d.points.size()
          + "  §7Наборов лута: §f"
@@ -608,7 +674,7 @@ public class Gui {
          p,
          "Настройки: " + d.name,
          els(
-            new ElementInput("Название над ивентом (цвета через &)", "&l&dМистик", d.title.replace('§', '&')),
+            new ElementInput("Название над ивентом (цвета через &, можно пустое)", "&l&dМистик", d.title.replace('§', '&')),
             new ElementInput("Название места (можно по-русски)", "&eЗаброшенная шахта", d.place.replace('§', '&')),
             new ElementInput("Длительность открытия (300, 5m, 1h)", "", String.valueOf(d.duration)),
             new ElementInput("Время до открытия / между открытиями (60, 1m30s)", "", String.valueOf(d.delay)),
@@ -617,16 +683,16 @@ public class Gui {
             new ElementToggle("Завершать, когда всё забрали", d.finishWhenEmpty),
             new ElementToggle("Объявлять в чат", d.announce),
             new ElementToggle("Вечный ивент (стоит всегда, без объявлений)", d.eternal),
-            new ElementDropdown("Вид вечного ивента", Arrays.asList("Сундук с лутом", "Респавнящийся блок"), d.mode),
+            new ElementDropdown("Вид вечного ивента", Arrays.asList("Сундук с лутом", "Респавнящийся блок", "Структура с регенерацией"), Math.max(0, Math.min(2, d.mode))),
             new ElementInput("Блок: сколько ударов нужно сломать", "5", String.valueOf(d.hits)),
             new ElementInput("Блок: через сколько вернётся (60, 5m)", "", String.valueOf(d.respawn)),
-            new ElementInput("Блок: что стоит, пока он восстанавливается (0 = воздух, 7 = бедрок)", "7", String.valueOf(d.replaceId))
+            new ElementInput("Блок: что стоит, пока он восстанавливается (0 = воздух, 7 = бедрок)", "7", String.valueOf(d.replaceId)),
+            new ElementInput("Структура: восстанавливать каждые (300, 5m, 1h)", "5m", String.valueOf(d.regenEvery)),
+            new ElementInput("Структура: предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn))
          ),
          r -> {
-            String t = in(r, 0);
-            if (!t.isEmpty()) {
-               d.title = t.replace('&', '§');
-            }
+            boolean wasRegen = d.isRegen();
+            d.title = in(r, 0).replace('&', '§');
 
             d.place = in(r, 1).replace('&', '§');
             int du = EventsPlugin.parseTime(in(r, 2));
@@ -663,7 +729,22 @@ public class Gui {
             }
 
             d.replaceId = Math.max(0, inum(in(r, 12), d.replaceId));
+            int re = EventsPlugin.parseTime(in(r, 13));
+            if (re > 0) {
+               d.regenEvery = Math.max(10, re);
+            }
+
+            d.regenWarn = Math.max(0, inum(in(r, 14), d.regenWarn));
             this.save(d);
+            if (wasRegen && !d.isRegen()) {
+               this.pl.regen.stop(d, false);
+            } else if (!wasRegen && d.isRegen() && d.running) {
+               String er = this.pl.start(d, d.delay);
+               if (er != null) {
+                  p.sendMessage("§6[Event] §f§c" + er);
+               }
+            }
+
             p.sendMessage("§6[Event] §fСохранено");
             this.back(p, d);
          }
@@ -1070,7 +1151,7 @@ public class Gui {
    }
 
    private void structure(Player p, EventData d) {
-      String info = "Выдели территорию топором (ЛКМ - точка 1, ПКМ - точка 2) и сохрани - плагин запомнит блоки и сам найдёт в них сундуки, бочки, шалкеры и эндер-сундуки. У вечного ивента структура не используется.\n§7Выделение: §f"
+      String info = "Выдели территорию топором (ЛКМ - точка 1, ПКМ - точка 2) и сохрани - плагин запомнит блоки и сам найдёт в них сундуки, бочки, шалкеры и эндер-сундуки. У вечных сундука и блока структура не используется, у «Вечной структуры» это и есть восстанавливаемая область.\n§7Выделение: §f"
          + this.pl.selStatus(p)
          + "\n§7Сейчас: §f"
          + (d.hasStructure ? "есть (контейнеров: " + d.points.size() + ")" : "нет")
@@ -1085,6 +1166,15 @@ public class Gui {
             switch (i) {
                case 0:
                   p.sendMessage("§6[Event] §f" + this.pl.saveStructure(p, d));
+                  if (this.pl.regen.isActive(d)) {
+                     // новый снимок - перезапуск регенерации с ним
+                     this.pl.regen.stop(d, false);
+                     String er = this.pl.regen.start(d);
+                     if (er != null) {
+                        p.sendMessage("§6[Event] §f§c" + er);
+                     }
+                  }
+
                   this.structure(p, d);
                   break;
                case 1:
@@ -1101,6 +1191,7 @@ public class Gui {
                   this.structure(p, d);
                   break;
                case 3:
+                  this.pl.regen.stop(d, false);
                   this.pl.structFile(d.name).delete();
                   d.hasStructure = false;
                   this.save(d);
