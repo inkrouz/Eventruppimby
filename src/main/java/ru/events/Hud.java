@@ -19,6 +19,17 @@ public final class Hud {
 
    private final Set<UUID> shown = new HashSet<>();
 
+   /**
+    * Таймера на табло нет: {time} подставляется пустым, а остаток вида "§8| §e" в конце строки
+    * (из старых config.yml / decay.yml) вырезается, чтобы остались только координаты.
+    */
+   public static String clean(String s) {
+      if (s == null) {
+         return "";
+      }
+      return s.replaceAll("\\s*(?:§.)*\\|(?:\\s*§.)*\\s*$", "");
+   }
+
    /** показать/обновить табло; text - строки через \n */
    public void show(Player p, String text) {
       p.sendActionBar(TAG + text);

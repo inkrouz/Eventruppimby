@@ -319,6 +319,7 @@ public class EventsPlugin extends PluginBase implements Listener {
    /** Строки табло для ивента: {заголовок, вторая строка} или null, если для этого состояния табло выключено. */
    String[] hudLines(ActiveEvent ev, String stateKey, String time) {
       cn.nukkit.utils.Config c = this.getConfig();
+      time = "";
       String ep = "hud.events." + ev.d.name + ".";
       if (!c.getBoolean(ep + "enabled", true)) {
          return null;
@@ -337,6 +338,7 @@ public class EventsPlugin extends PluginBase implements Listener {
             .replace("{opened}", String.valueOf(ev.openedCount()))
             .replace("{total}", String.valueOf(ev.slotCount()))
             .replace("{left}", String.valueOf(ev.hudBlocksLeft()));
+         out[i] = Hud.clean(out[i]);
       }
       return out;
    }

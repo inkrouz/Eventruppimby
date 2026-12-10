@@ -128,8 +128,8 @@ public final class Decay implements Listener {
       msg("countdown-title", "§5§lРАСПАД", "Заголовок на экране при отсчёте (последние 5 секунд)");
       msg("countdown-sub", "§7Старт через §e{sec}", null);
       msg("hud-title", "§5§lРАСПАД", "Табло в правом верхнем углу: первая строка (название). Пусто = не показывать строку");
-      msg("hud-countdown", "§7{x} {y} {z} §8| §e{time}", "Табло до старта: вторая строка. {x} {y} {z} - портал, {time} - время до старта");
-      msg("hud-running", "§7{x} {y} {z} §8| §a{time}", "Табло во время ивента: вторая строка. {x} {y} {z} - портал, {time} - сколько осталось");
+      msg("hud-countdown", "§7{x} {y} {z}", "Табло до старта: вторая строка (только координаты, таймера на табло нет). {x} {y} {z} - портал");
+      msg("hud-running", "§7{x} {y} {z}", "Табло во время ивента: вторая строка (только координаты, таймера на табло нет). {x} {y} {z} - портал");
       msg("portal-open-title", "§5§lРАСПАД", "Объявление о старте (заголовок + чат)");
       msg("portal-open-sub", "§7Портал открыт: §f{x} {y} {z}", null);
       msg("ended-title", "§5§lРАСПАД", "Объявление о конце ивента");
@@ -488,10 +488,9 @@ public final class Decay implements Listener {
       }
       int[] b = box();
       if (b == null) return null;
-      String t = fmt(leftSec(state == State.COUNTDOWN ? nextAt : endAt));
       return new String[]{
-         m("hud-title"),
-         m(state == State.COUNTDOWN ? "hud-countdown" : "hud-running", "time", t, "x", b[0], "y", b[1], "z", b[2])};
+         Hud.clean(m("hud-title")),
+         Hud.clean(m(state == State.COUNTDOWN ? "hud-countdown" : "hud-running", "time", "", "x", b[0], "y", b[1], "z", b[2]))};
    }
 
    private String pos(Player p) {

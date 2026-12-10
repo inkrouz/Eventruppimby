@@ -3,7 +3,7 @@
 #  HUD: мини-табло в правом верхнем углу экрана
 #  Нужен ресурспак RuppimHud.mcpack (положить в resource_packs/ и включить).
 #  Этот блок добавляется в config.yml сам. Применить правки: /event reload
-#  Подстановки: {title} {name} {place} {world} {x} {y} {z} {time}
+#  Подстановки: {title} {name} {place} {world} {x} {y} {z}  ({time} на табло всегда пустой - таймера нет)
 #  {opened} {total} - открыто и всего контейнеров, {left} - целых блоков (режим блоков)
 #  Цвета: § (или &). Строка line2 пустая - табло будет из одной строки.
 #  Для Распада настройки отдельно: decay.yml (show-hud, messages.hud-*).
@@ -19,11 +19,11 @@ hud:
     countdown:
       show: true
       line1: "{title}"
-      line2: "§7{x} {y} {z} §8| §e{time}"
+      line2: "§7{x} {y} {z}"
     open:
       show: true
       line1: "{title}"
-      line2: "§7{x} {y} {z} §8| §a{time}"
+      line2: "§7{x} {y} {z}"
     raid:
       show: true
       line1: "{title}"
@@ -31,7 +31,7 @@ hud:
     raid-closing:
       show: true
       line1: "{title}"
-      line2: "§7{x} {y} {z} §8| §e{time}"
+      line2: "§7{x} {y} {z}"
     blocks:
       show: true
       line1: "{title}"

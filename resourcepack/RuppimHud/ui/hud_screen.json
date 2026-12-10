@@ -26,7 +26,7 @@
           ],
           "texture": "textures/ui/hud_tip_text_background",
           "alpha": "@hud.anim_actionbar_text_background_alpha_out",
-          "visible": "(($actionbar_text - 'EVHUD1') = $actionbar_text)",
+          "visible": "(not ((%.6s * $actionbar_text) = 'EVHUD1'))",
           "controls": [
             {
               "actionbar_message": {
@@ -47,12 +47,12 @@
       {
         "evhud_corner": {
           "type": "image",
-          "$evhud_x": -4,
-          "$evhud_y": 4,
+          "$evhud_x": 0,
+          "$evhud_y": 0,
           "$evhud_scale": 0.9,
           "size": [
-            "100%c + 10px",
-            "100%c + 6px"
+            "100%c + 4px",
+            "100%c + 3px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
@@ -62,7 +62,7 @@
           ],
           "texture": "textures/ui/hud_tip_text_background",
           "alpha": "@hud.anim_actionbar_text_background_alpha_out",
-          "visible": "((not (($actionbar_text - 'EVHUD1') = $actionbar_text)) and (not (($actionbar_text - 'EVHUD1') = '')))",
+          "visible": "(((%.6s * $actionbar_text) = 'EVHUD1') and (not (($actionbar_text - 'EVHUD1') = '')))",
           "controls": [
             {
               "evhud_text": {
