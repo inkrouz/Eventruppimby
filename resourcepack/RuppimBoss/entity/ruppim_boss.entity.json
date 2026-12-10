@@ -1,0 +1,61 @@
+{
+ "format_version": "1.10.0",
+ "minecraft:client_entity": {
+  "description": {
+   "identifier": "ruppim:nether_boss",
+   "materials": {
+    "default": "entity_alphatest"
+   },
+   "textures": {
+    "default": "textures/entity/ruppim_boss"
+   },
+   "geometry": {
+    "default": "geometry.ruppim_boss"
+   },
+   "render_controllers": [
+    "controller.render.ruppim_boss"
+   ],
+   "animations": {
+    "idle": "animation.ruppim_boss.idle",
+    "walk": "animation.ruppim_boss.walk",
+    "attack": "animation.ruppim_boss.attack",
+    "slam": "animation.ruppim_boss.slam",
+    "roar": "animation.ruppim_boss.roar",
+    "death": "animation.ruppim_boss.death",
+    "spin": "animation.ruppim_boss.spin",
+    "flip": "animation.ruppim_boss.flip",
+    "rage": "animation.ruppim_boss.rage",
+    "rage_loop": "animation.ruppim_boss.rage_loop",
+    "turn_l": "animation.ruppim_boss.turn_l",
+    "turn_r": "animation.ruppim_boss.turn_r",
+    "combo": "animation.ruppim_boss.combo",
+    "leap": "animation.ruppim_boss.leap",
+    "hurt_l": "animation.ruppim_boss.hurt_l",
+    "hurt_r": "animation.ruppim_boss.hurt_r",
+    "hurt_b": "animation.ruppim_boss.hurt_b",
+    "hurt_heavy": "animation.ruppim_boss.hurt_heavy",
+    "stagger": "animation.ruppim_boss.stagger",
+    "spawn": "animation.ruppim_boss.spawn",
+    "taunt": "animation.ruppim_boss.taunt",
+    "attack_b": "animation.ruppim_boss.attack_b",
+    "look": "animation.ruppim_boss.look",
+    "idle_fidget": "animation.ruppim_boss.idle_fidget",
+    "rage_walk": "animation.ruppim_boss.rage_walk"
+   },
+   "scripts": {
+    "animate": [
+     {
+      "idle": "1.0-math.min(query.modified_move_speed*1.8,1.0)*0.85"
+     },
+     {
+      "walk": "math.min(query.modified_move_speed*1.8,1.0)"
+     },
+     {
+      "idle_fidget": "1.0-math.min(query.modified_move_speed*1.8,1.0)"
+     },
+     "look"
+    ]
+   }
+  }
+ }
+}
