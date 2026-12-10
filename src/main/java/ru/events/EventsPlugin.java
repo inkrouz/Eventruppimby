@@ -406,7 +406,9 @@ public class EventsPlugin extends PluginBase implements Listener {
       }
       // пробел по краям - отступ текста от края плашки (плашка по ширине текста)
       out.add(" " + (l[0].isEmpty() ? " " : l[0]) + " ");
-      out.add("§r " + (l[1].isEmpty() ? " " : l[1]) + " ");
+      // старый серый вид координат («§7x y z») превращаем в белый «X: x  Y: y  Z: z»
+      String c = l[1].replaceFirst("^§7(-?\\d+) (-?\\d+) (-?\\d+)$", "§fX: $1  Y: $2  Z: $3");
+      out.add("§r " + (c.isEmpty() ? " " : c) + " ");
    }
 
    private double hudDist(Player p, ActiveEvent ev) {

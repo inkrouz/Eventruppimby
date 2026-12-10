@@ -19,23 +19,23 @@ hud:
     countdown:
       show: true
       line1: "{title}"
-      line2: "§7{x} {y} {z}"
+      line2: "§fX: {x}  Y: {y}  Z: {z}"
     open:
       show: true
       line1: "{title}"
-      line2: "§7{x} {y} {z}"
+      line2: "§fX: {x}  Y: {y}  Z: {z}"
     raid:
       show: true
       line1: "{title}"
-      line2: "§7{x} {y} {z} §8| §cнужен ключ §7{opened}/{total}"
+      line2: "§fX: {x}  Y: {y}  Z: {z} §8| §cнужен ключ §7{opened}/{total}"
     raid-closing:
       show: true
       line1: "{title}"
-      line2: "§7{x} {y} {z}"
+      line2: "§fX: {x}  Y: {y}  Z: {z}"
     blocks:
       show: true
       line1: "{title}"
-      line2: "§7{x} {y} {z} §8| §f{left}/{total}"
+      line2: "§fX: {x}  Y: {y}  Z: {z} §8| §f{left}/{total}"
   # свои настройки для конкретного ивента (по его имени). Пример:
   # events:
   #   мой_ивент:
