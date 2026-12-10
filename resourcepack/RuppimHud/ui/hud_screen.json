@@ -10,13 +10,15 @@
       0,
       0
     ],
-    "$evhud_x": -6,
+    "$evhud_x": -2,
     "$evhud_y": 2,
     "$evhud_scale": 1.0,
+    "$evhud_h": 10,
     "controls": [
       {
         "evhud_box": {
-          "type": "panel",
+          "type": "stack_panel",
+          "orientation": "vertical",
           "size": [
             "100%c",
             "100%c"
@@ -29,49 +31,98 @@
           ],
           "controls": [
             {
-              "evhud_plate_title": {
+              "evhud_row_title": {
                 "type": "image",
                 "texture": "textures/ui/ruppim_hud_bg",
                 "nineslice_size": 2,
-                "anchor_from": "top_middle",
-                "anchor_to": "top_middle",
                 "size": [
-                  "100% + 8px",
-                  "50% - 0.5px"
+                  "100%c",
+                  "$evhud_h"
                 ],
-                "layer": 30
+                "controls": [
+                  {
+                    "evhud_clip_title": {
+                      "type": "panel",
+                      "size": [
+                        "100%c",
+                        "$evhud_h"
+                      ],
+                      "clips_children": true,
+                      "controls": [
+                        {
+                          "evhud_label_title": {
+                            "type": "label",
+                            "anchor_from": "top_left",
+                            "anchor_to": "top_left",
+                            "max_size": [
+                              170,
+                              100
+                            ],
+                            "color": "$tool_tip_text",
+                            "layer": 31,
+                            "text": "$actionbar_text",
+                            "text_alignment": "right",
+                            "font_scale_factor": "$evhud_scale",
+                            "shadow": true,
+                            "localize": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
               }
             },
             {
-              "evhud_plate_coords": {
+              "evhud_gap": {
+                "type": "panel",
+                "size": [
+                  0,
+                  1
+                ]
+              }
+            },
+            {
+              "evhud_row_coords": {
                 "type": "image",
                 "texture": "textures/ui/ruppim_hud_bg",
                 "nineslice_size": 2,
-                "anchor_from": "bottom_middle",
-                "anchor_to": "bottom_middle",
                 "size": [
-                  "100% + 8px",
-                  "50% - 0.5px"
+                  "100%c",
+                  "$evhud_h"
                 ],
-                "layer": 30
-              }
-            },
-            {
-              "evhud_label": {
-                "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
-                "max_size": [
-                  160,
-                  100
-                ],
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "text": "$actionbar_text",
-                "text_alignment": "right",
-                "font_scale_factor": "$evhud_scale",
-                "shadow": true,
-                "localize": false
+                "controls": [
+                  {
+                    "evhud_clip_coords": {
+                      "type": "panel",
+                      "size": [
+                        "100%c",
+                        "$evhud_h"
+                      ],
+                      "clips_children": true,
+                      "controls": [
+                        {
+                          "evhud_label_coords": {
+                            "type": "label",
+                            "anchor_from": "bottom_left",
+                            "anchor_to": "bottom_left",
+                            "max_size": [
+                              170,
+                              100
+                            ],
+                            "color": "$tool_tip_text",
+                            "layer": 31,
+                            "text": "$actionbar_text",
+                            "text_alignment": "right",
+                            "font_scale_factor": "$evhud_scale",
+                            "shadow": true,
+                            "localize": false
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
               }
             }
           ]

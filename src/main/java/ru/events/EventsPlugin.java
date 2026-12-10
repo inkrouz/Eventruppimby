@@ -404,8 +404,9 @@ public class EventsPlugin extends PluginBase implements Listener {
       if (l[0].isEmpty() && l[1].isEmpty()) {
          return;
       }
-      out.add(l[0].isEmpty() ? " " : l[0]);
-      out.add("§r" + (l[1].isEmpty() ? " " : l[1]));
+      // пробел по краям - отступ текста от края плашки (плашка по ширине текста)
+      out.add(" " + (l[0].isEmpty() ? " " : l[0]) + " ");
+      out.add("§r " + (l[1].isEmpty() ? " " : l[1]) + " ");
    }
 
    private double hudDist(Player p, ActiveEvent ev) {
