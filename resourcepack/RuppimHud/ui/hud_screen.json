@@ -1,13 +1,13 @@
 {
   "namespace": "hud",
   "hud_actionbar_text": {
-    "type": "panel",
+    "type": "image",
     "$evhud_x": 0,
     "$evhud_y": 0,
     "$evhud_scale": 0.9,
     "size": [
-      "100%c + 8px",
-      "100%c + 6px"
+      "100%c + 4px",
+      "100%c + 3px"
     ],
     "anchor_from": "top_right",
     "anchor_to": "top_right",
@@ -15,35 +15,9 @@
       "$evhud_x",
       "$evhud_y"
     ],
+    "texture": "textures/ui/hud_tip_text_background",
+    "alpha": "@hud.anim_actionbar_text_background_alpha_out",
     "controls": [
-      {
-        "evhud_plate_title": {
-          "type": "image",
-          "texture": "textures/ui/ruppim_hud_bg",
-          "anchor_from": "top_left",
-          "anchor_to": "top_left",
-          "size": [
-            "100%",
-            "50% - 1px"
-          ],
-          "layer": 1,
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out"
-        }
-      },
-      {
-        "evhud_plate_coords": {
-          "type": "image",
-          "texture": "textures/ui/ruppim_hud_bg",
-          "anchor_from": "bottom_left",
-          "anchor_to": "bottom_left",
-          "size": [
-            "100%",
-            "50% - 1px"
-          ],
-          "layer": 1,
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out"
-        }
-      },
       {
         "actionbar_message": {
           "type": "label",
