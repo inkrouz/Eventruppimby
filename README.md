@@ -13,5 +13,13 @@
 3. В мире выхода: `/event decay set exit`.
 4. `/event decay` — меню: настройки, лут, запуск.
 
+## Распад: время и команды
+Всё в `plugins/.../decay.yml` (комментарии на русском создаются сами): `timer-enabled`, `interval-min`, `duration-sec`, `countdown-before-sec`, `announce-times`, `show-bossbar`, `show-actionbar`, `time-format`, секции `boss-skills` (умения босса) и `messages` (все тексты).
+
+- `/event decay start [now]` - запуск (с отсчётом, `now` - сразу), `/event decay stop` - остановка или отмена отсчёта
+- `/event decay time <сек>` - изменить оставшееся время (до конца ивента или до старта)
+- `/event decay reload` - перечитать decay.yml
+- `/event decay timer` - форма с настройками таймера
+
 ## Голограммы
 `/event` → ивент → «Голограммы».
