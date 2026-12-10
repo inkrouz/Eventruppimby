@@ -1,71 +1,266 @@
 package ru.events;
 
 import cn.nukkit.Player;
-import cn.nukkit.block.Block;
-import cn.nukkit.blockentity.BlockEntity;
-import cn.nukkit.blockentity.BlockEntitySpawnable;
-import cn.nukkit.blockentity.impl.BlockEntityChest;
-import cn.nukkit.command.Command;
-import cn.nukkit.command.CommandSender;
-import cn.nukkit.entity.Entity;
 import cn.nukkit.entity.EntityLiving;
 import cn.nukkit.entity.custom.*;
 import cn.nukkit.entity.custom.EntityDefinition;
-import cn.nukkit.event.EventHandler;
-import cn.nukkit.event.EventPriority;
-import cn.nukkit.event.Listener;
-import cn.nukkit.event.block.BlockBreakEvent;
-import cn.nukkit.utils.Config;
-import cn.nukkit.event.block.BlockPlaceEvent;
 import cn.nukkit.event.entity.EntityDamageByEntityEvent;
-import cn.nukkit.event.entity.EntityDeathEvent;
-import cn.nukkit.event.entity.EntityExplodeEvent;
-import cn.nukkit.event.inventory.InventoryCloseEvent;
-import cn.nukkit.event.inventory.InventoryMoveItemEvent;
-import cn.nukkit.event.inventory.InventoryOpenEvent;
-import cn.nukkit.event.player.PlayerFormRespondedEvent;
-import cn.nukkit.event.player.PlayerInteractEvent.Action;
-import cn.nukkit.event.player.PlayerInteractEvent;
-import cn.nukkit.event.player.PlayerJoinEvent;
-import cn.nukkit.event.player.PlayerQuitEvent;
-import cn.nukkit.event.player.PlayerRespawnEvent;
-import cn.nukkit.event.player.PlayerTeleportEvent;
-import cn.nukkit.form.element.Element;
-import cn.nukkit.form.element.ElementButton;
-import cn.nukkit.form.element.ElementDropdown;
-import cn.nukkit.form.element.ElementInput;
-import cn.nukkit.form.element.ElementToggle;
-import cn.nukkit.form.response.FormResponse;
-import cn.nukkit.form.response.FormResponseCustom;
-import cn.nukkit.form.response.FormResponseSimple;
-import cn.nukkit.form.window.FormWindow;
-import cn.nukkit.form.window.FormWindowCustom;
-import cn.nukkit.form.window.FormWindowSimple;
-import cn.nukkit.inventory.Inventory;
-import cn.nukkit.inventory.InventoryHolder;
-import cn.nukkit.item.Item;
-import cn.nukkit.level.Level;
-import cn.nukkit.level.Location;
-import cn.nukkit.level.Position;
+import cn.nukkit.event.entity.EntityDamageEvent;
+import cn.nukkit.level.Sound;
 import cn.nukkit.level.format.FullChunk;
-import cn.nukkit.level.format.generic.BaseFullChunk;
-import cn.nukkit.level.particle.FloatingTextParticle;
-import cn.nukkit.math.BlockFace;
 import cn.nukkit.math.Vector3;
 import cn.nukkit.nbt.tag.CompoundTag;
-import cn.nukkit.nbt.tag.ListTag;
 import cn.nukkit.network.protocol.AnimateEntityPacket;
-import cn.nukkit.plugin.PluginBase;
 import cn.nukkit.registry.Registries;
-import cn.nukkit.scheduler.Task;
-import java.io.File;
+import cn.nukkit.utils.Config;
 import java.util.*;
 
-/** Свой незер-босс. Модель и анимации лежат в ресурспаке RuppimBoss. */
+/**
+ * Свой незер-босс. Модель и анимации лежат в ресурспаке RuppimBoss.
+ * Умения привязаны к анимациям: урон наносится в тот момент, когда по анимации идёт удар.
+ * Все числа читаются из decay.yml (раздел skills), см. {@link #DEFAULTS}.
+ */
 public final class NetherBoss extends EntityLiving implements CustomEntity {
    public static final String ID = "ruppim:nether_boss";
-   private int attackCd = 20, skillCd = 140, pending = -1, skill = 0;
+   private static final String ANIM = "animation.ruppim_boss.";
+   private static final String CTRL = "controller.animation.ruppim_boss.";
+
+   // ====================================================================
+   //  Настройки (значения по умолчанию и комментарии для decay.yml)
+   // ====================================================================
+
+   /** путь в конфиге -> значение по умолчанию (порядок важен: так пишется файл) */
+   static final Map<String, Object> DEFAULTS = new LinkedHashMap<>();
+   /** путь в конфиге -> комментарий (может быть многострочным) */
+   static final Map<String, String> COMMENTS = new LinkedHashMap<>();
+
+   private static void d(String k, Object v, String comment) {
+      DEFAULTS.put(k, v);
+      if (comment != null) COMMENTS.put(k, comment);
+   }
+
+   private static void skillDefaults(String n, String title, boolean en, double cd, int chance, double min, double max, double dmg, double radius, double kb, String hitKey, Object hits, String hitComment) {
+      String p = "skills." + n + ".";
+      COMMENTS.put("skills." + n, title);
+      d(p + "enabled", en, "Включено ли умение");
+      d(p + "cooldown-sec", cd, "Кулдаун умения, сек");
+      d(p + "chance", chance, "Шанс выбора (вес): чем больше, тем чаще босс выбирает это умение среди доступных. 0 = никогда");
+      d(p + "min-range", min, "Минимальная дистанция до цели для запуска, блоков");
+      d(p + "max-range", max, "Максимальная дистанция до цели для запуска, блоков");
+      d(p + "damage-mult", dmg, "Множитель урона (от boss-damage)");
+      d(p + "radius", radius, "Радиус поражения, блоков");
+      d(p + "knockback", kb, "Сила отбрасывания");
+      d(p + hitKey, hits, hitComment);
+   }
+
+   static {
+      COMMENTS.put("skills", "Умения босса. Каждое умение привязано к своей анимации из ресурспака RuppimBoss.\n"
+         + "Время ударов (…-sec) указано в секундах от начала анимации.\n"
+         + "Правки применяются после /event decay reload.");
+      d("skills.global-cooldown-sec", 1.2, "Пауза между любыми двумя умениями, сек");
+      d("skills.move-speed", 0.16, "Скорость ходьбы босса к цели (блоков за тик)");
+      d("skills.rotate-speed", 7.0, "Скорость плавного поворота к цели (градусов за тик)");
+
+      COMMENTS.put("skills.turn", "Быстрый поворот (animation.ruppim_boss.turn_l / turn_r, 0.7 с).\n"
+         + "Запускается, когда цель оказалась сбоку или сзади; босс при этом плавно доворачивается.");
+      d("skills.turn.enabled", true, "Включить анимации поворота");
+      d("skills.turn.min-angle", 55.0, "Минимальный угол до цели (градусов), с которого запускается поворот");
+      d("skills.turn.cooldown-sec", 1.5, "Кулдаун поворота, сек");
+      d("skills.turn.chance", 100, "Шанс запуска поворота при выполнении условий, % (0-100)");
+
+      skillDefaults("attack", "Обычный удар (animation.ruppim_boss.attack, 1.0 с)", true, 1.5, 50, 0, 3.2, 1.0, 3.8, 0.6, "hit-times-sec", Arrays.asList(0.5), "Момент удара в анимации, сек");
+      skillDefaults("slam", "Удар об землю (animation.ruppim_boss.slam, 1.6 с)", true, 8.0, 20, 0, 9, 1.4, 7.0, 1.1, "hit-times-sec", Arrays.asList(1.0), "Момент удара в анимации, сек");
+      skillDefaults("roar", "Огненный рёв (animation.ruppim_boss.roar, 1.8 с)", true, 8.0, 15, 0, 9, 0.6, 10.0, 0.2, "hit-times-sec", Arrays.asList(1.0), "Момент волны в анимации, сек");
+      d("skills.roar.fire-sec", 5, "Сколько секунд горят игроки, задетые рёвом");
+
+      skillDefaults("spin", "Прокрут (animation.ruppim_boss.spin, 1.3 с): два оборота, удар по кругу", true, 9.0, 25, 0, 5.5, 1.1, 4.0, 1.0, "hit-times-sec", Arrays.asList(0.45, 0.85), "Моменты ударов в анимации, сек (около 0.4-0.9)");
+
+      skillDefaults("flip", "Сальто (animation.ruppim_boss.flip, 1.6 с): прыжок вверх и приземление с ударной волной", true, 12.0, 15, 2, 14, 1.5, 5.0, 1.2, "land-sec", 1.1, "Момент приземления и ударной волны в анимации, сек");
+      d("skills.flip.launch-sec", 0.3, "Момент отрыва от земли, сек");
+      d("skills.flip.drift", 0.18, "Максимальная скорость сдвига к цели в полёте (блоков за тик)");
+
+      skillDefaults("leap", "Прыжок на игрока (animation.ruppim_boss.leap, 1.5 с): рывок к цели и удар сверху", true, 14.0, 18, 5, 16, 1.6, 4.5, 1.3, "hit-sec", 0.95, "Момент удара (приземления) в анимации, сек");
+      d("skills.leap.launch-sec", 0.3, "Момент рывка (отрыв от земли), сек");
+
+      skillDefaults("combo", "Комбо (animation.ruppim_boss.combo, 2.2 с): три удара подряд, последний с прыжком", true, 10.0, 22, 0, 5.0, 1.0, 4.0, 0.7, "hit-times-sec", Arrays.asList(0.4, 1.15, 1.7), "Моменты трёх ударов в анимации, сек");
+      d("skills.combo.last-damage-mult", 1.5, "Во сколько раз последний удар сильнее остальных");
+      d("skills.combo.last-radius", 5.0, "Радиус последнего удара (с прыжком), блоков");
+      d("skills.combo.last-knockback", 1.2, "Отбрасывание последнего удара");
+
+      COMMENTS.put("skills.rage", "Ярость (animation.ruppim_boss.rage, 2.4 с, один раз, затем rage_loop).\n"
+         + "Срабатывает один раз, когда здоровье босса опускается ниже порога.\n"
+         + "После этого босс в бешенстве: больше урон, выше скорость, короче кулдауны.");
+      d("skills.rage.enabled", true, "Включить ярость");
+      d("skills.rage.hp-percent", 50, "Порог здоровья, %: ярость начинается, когда HP ниже");
+      d("skills.rage.damage-mult", 1.5, "Множитель урона в ярости");
+      d("skills.rage.speed-mult", 1.35, "Множитель скорости ходьбы в ярости");
+      d("skills.rage.cooldown-mult", 0.6, "Множитель кулдаунов в ярости (0.6 = на 40% короче)");
+      d("skills.rage.stomp-sec", 1.5, "Момент топота в анимации ярости, сек");
+      d("skills.rage.stomp-radius", 7.0, "Радиус ударной волны от топота, блоков");
+      d("skills.rage.stomp-damage-mult", 0.5, "Множитель урона от топота (0 = без урона)");
+      d("skills.rage.stomp-knockback", 1.0, "Отбрасывание от топота");
+      d("skills.rage.loop-resend-sec", 8, "Как часто повторно отправлять rage_loop игрокам (чтобы подошедшие позже тоже видели дрожь), сек");
+   }
+
+   enum Kind {
+      ATTACK("attack", "attack", 1.0, true),
+      SLAM("slam", "slam", 1.6, true),
+      ROAR("roar", "roar", 1.8, true),
+      SPIN("spin", "spin", 1.3, true),
+      FLIP("flip", "flip", 1.6, true),
+      LEAP("leap", "leap", 1.5, true),
+      COMBO("combo", "combo", 2.2, true),
+      RAGE("rage", "rage", 2.4, false);
+
+      final String key, anim;
+      final double len;
+      /** участвует ли в случайном выборе */
+      final boolean pick;
+
+      Kind(String key, String anim, double len, boolean pick) { this.key = key; this.anim = anim; this.len = len; this.pick = pick; }
+   }
+
+   static final class Skill {
+      boolean enabled;
+      double cd, min, max, dmg, radius, kb;
+      int chance;
+      double[] hits = new double[0];
+   }
+
+   static final class Settings {
+      final Skill[] sk = new Skill[Kind.values().length];
+      double gcd, move, rotate;
+      boolean turnOn;
+      double turnAngle, turnCd;
+      int turnChance;
+      double roarFire;
+      double flipLaunch, flipDrift, leapLaunch, comboLastMult, comboLastRadius, comboLastKb;
+      boolean rageOn;
+      double ragePct, rageDmg, rageSpeed, rageCd, stompSec, stompRadius, stompDmg, stompKb, loopResend;
+   }
+
+   static volatile Settings S = new Settings();
+
+   private static double num(Config c, String k) {
+      Object def = DEFAULTS.get(k);
+      double dv = def instanceof Number n ? n.doubleValue() : 0;
+      try {
+         Object v = c.exists(k) ? c.get(k) : def;
+         if (v instanceof Number n) return n.doubleValue();
+         if (v instanceof String s) return Double.parseDouble(s.trim().replace(',', '.'));
+      } catch (Exception ignored) { }
+      return dv;
+   }
+
+   private static boolean bool(Config c, String k) {
+      Object def = DEFAULTS.get(k);
+      Object v = c.exists(k) ? c.get(k) : def;
+      if (v instanceof Boolean b) return b;
+      if (v instanceof String s) return s.equalsIgnoreCase("true");
+      return def instanceof Boolean b && b;
+   }
+
+   private static double[] nums(Config c, String k) {
+      Object def = DEFAULTS.get(k);
+      Object v = c.exists(k) ? c.get(k) : def;
+      List<Double> out = new ArrayList<>();
+      try {
+         if (v instanceof Collection<?> col) {
+            for (Object o : col) {
+               if (o instanceof Number n) out.add(n.doubleValue());
+               else if (o != null) out.add(Double.parseDouble(o.toString().trim().replace(',', '.')));
+            }
+         } else if (v instanceof Number n) {
+            out.add(n.doubleValue());
+         }
+      } catch (Exception e) {
+         out.clear();
+      }
+      if (out.isEmpty() && def != null) {
+         if (def instanceof Collection<?> col) for (Object o : col) out.add(((Number) o).doubleValue());
+         else if (def instanceof Number n) out.add(n.doubleValue());
+      }
+      double[] r = new double[out.size()];
+      for (int i = 0; i < r.length; i++) r[i] = Math.max(0, out.get(i));
+      return r;
+   }
+
+   /** читает раздел skills из конфига (вызывается при старте и /event decay reload) */
+   static void load(Config c) {
+      Settings s = new Settings();
+      s.gcd = num(c, "skills.global-cooldown-sec");
+      s.move = num(c, "skills.move-speed");
+      s.rotate = Math.max(1, num(c, "skills.rotate-speed"));
+      s.turnOn = bool(c, "skills.turn.enabled");
+      s.turnAngle = num(c, "skills.turn.min-angle");
+      s.turnCd = num(c, "skills.turn.cooldown-sec");
+      s.turnChance = (int) num(c, "skills.turn.chance");
+      for (Kind k : Kind.values()) {
+         if (k == Kind.RAGE) { s.sk[k.ordinal()] = new Skill(); continue; }
+         String p = "skills." + k.key + ".";
+         Skill x = new Skill();
+         x.enabled = bool(c, p + "enabled");
+         x.cd = num(c, p + "cooldown-sec");
+         x.chance = (int) num(c, p + "chance");
+         x.min = num(c, p + "min-range");
+         x.max = num(c, p + "max-range");
+         x.dmg = num(c, p + "damage-mult");
+         x.radius = num(c, p + "radius");
+         x.kb = num(c, p + "knockback");
+         String hk = switch (k) {
+            case FLIP -> "land-sec";
+            case LEAP -> "hit-sec";
+            default -> "hit-times-sec";
+         };
+         x.hits = nums(c, p + hk);
+         s.sk[k.ordinal()] = x;
+      }
+      s.roarFire = num(c, "skills.roar.fire-sec");
+      s.flipLaunch = num(c, "skills.flip.launch-sec");
+      s.flipDrift = num(c, "skills.flip.drift");
+      s.leapLaunch = num(c, "skills.leap.launch-sec");
+      s.comboLastMult = num(c, "skills.combo.last-damage-mult");
+      s.comboLastRadius = num(c, "skills.combo.last-radius");
+      s.comboLastKb = num(c, "skills.combo.last-knockback");
+      s.rageOn = bool(c, "skills.rage.enabled");
+      s.ragePct = num(c, "skills.rage.hp-percent");
+      s.rageDmg = num(c, "skills.rage.damage-mult");
+      s.rageSpeed = num(c, "skills.rage.speed-mult");
+      s.rageCd = num(c, "skills.rage.cooldown-mult");
+      s.stompSec = num(c, "skills.rage.stomp-sec");
+      s.stompRadius = num(c, "skills.rage.stomp-radius");
+      s.stompDmg = num(c, "skills.rage.stomp-damage-mult");
+      s.stompKb = num(c, "skills.rage.stomp-knockback");
+      s.loopResend = num(c, "skills.rage.loop-resend-sec");
+      S = s;
+   }
+
+   // ====================================================================
+   //  Сущность
+   // ====================================================================
+
+   private record Evt(int at, Runnable run) { }
+
+   private static final Random RND = new Random();
+   private static final double GRAVITY = 0.08;
+
    double damage = 8;
+
+   private Kind cur;                       // текущее умение (null = свободен)
+   private int st, stLen;                  // тик внутри умения и его длина
+   private boolean trackWhileCast;         // доворачивать к цели во время умения
+   private final List<Evt> tl = new ArrayList<>();
+   private final int[] cd = new int[Kind.values().length];
+   private int gcd = 20;
+
+   private boolean raged, raging;
+   private int loopT;
+
+   private boolean turning;
+   private int turnLeft, turnCd;
+
+   private double lastTx, lastTz;
+   private boolean hasLast;
 
    public NetherBoss(FullChunk chunk, CompoundTag nbt) { super(chunk, nbt); }
 
@@ -88,20 +283,59 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
    @Override public float getHeight() { return 3.2f; }
    @Override public String getName() { return "Nether Boss"; }
 
-   void play(String anim) {
+   /** в бешенстве ли босс (для имени над головой) */
+   boolean isEnraged() { return raged; }
+
+   // ---------- анимации ----------
+
+   private void send(String anim, String stopExpr) {
       AnimateEntityPacket pk = new AnimateEntityPacket();
-      pk.animation = "animation.ruppim_boss." + anim;
+      pk.animation = ANIM + anim;
       pk.nextState = "default";
-      pk.stopExpression = "query.any_animation_finished";
-      pk.controller = "controller.animation.ruppim_boss." + anim;
+      pk.stopExpression = stopExpr;
+      pk.controller = CTRL + anim;
       pk.entityRuntimeIds = new ArrayList<>(Collections.singletonList(getId()));
       for (Player p : getViewers().values()) p.dataPacket(pk);
    }
 
+   /** запустить анимацию всем, кто видит босса */
+   void play(String anim) { send(anim, "query.any_animation_finished"); }
+
+   /** остановить анимацию (нужно для зацикленной rage_loop) */
+   private void stopAnim(String anim) { send(anim, "1.0"); }
+
+   private void startLoop() {
+      if (!raging) return;
+      play("rage_loop");
+      loopT = Math.max(20, ticks(S.loopResend));
+   }
+
    @Override public void kill() {
-      if (isAlive()) play("death");
+      if (isAlive()) {
+         if (raging) stopAnim("rage_loop");
+         raging = false;
+         tl.clear();
+         cur = null;
+         turning = false;
+         play("death");
+      }
       super.kill();
    }
+
+   // ---------- вспомогательное ----------
+
+   private static int ticks(double sec) { return (int) Math.round(sec * 20); }
+
+   private static double wrap(double a) {
+      a %= 360;
+      if (a > 180) a -= 360;
+      if (a <= -180) a += 360;
+      return a;
+   }
+
+   private static double yawTo(double dx, double dz) { return Math.toDegrees(Math.atan2(-dx, dz)); }
+
+   private double rageDamage(Settings s) { return raging || (raged && cur == Kind.RAGE) ? s.rageDmg : 1; }
 
    private Player target() {
       Player best = null;
@@ -114,54 +348,284 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       return best;
    }
 
+   private void face(double yaw) {
+      double yy = wrap(yaw);
+      setRotation(yy, 0, yy);
+   }
+
+   private void rotateTo(double targetYaw, double step) {
+      double diff = wrap(targetYaw - yaw);
+      face(yaw + Math.max(-step, Math.min(step, diff)));
+   }
+
    private void hurt(Player p, double dmg, double kb) {
-      if (p.attack(new EntityDamageByEntityEvent(this, p, cn.nukkit.event.entity.EntityDamageEvent.DamageCause.ENTITY_ATTACK, (float) dmg))) {
+      p.noDamageTicks = 0; // у умений с несколькими ударами иммунитет после первого не должен гасить второй
+      if (p.attack(new EntityDamageByEntityEvent(this, p, EntityDamageEvent.DamageCause.ENTITY_ATTACK, (float) dmg))) {
          double dx = p.x - x, dz = p.z - z, len = Math.max(0.1, Math.sqrt(dx * dx + dz * dz));
          p.setMotion(new Vector3(dx / len * kb, 0.4, dz / len * kb));
       }
    }
+
+   /** урон по кругу вокруг босса; возвращает задетых игроков */
+   private List<Player> aoe(double radius, double mult, double kb) {
+      Settings s = S;
+      List<Player> hit = new ArrayList<>();
+      double dmg = damage * mult * rageDamage(s);
+      for (Player p : new ArrayList<>(level.getPlayers().values())) {
+         if (!p.isAlive() || !p.isSurvival() && !p.isAdventure()) continue;
+         double dx = p.x - x, dz = p.z - z;
+         if (Math.sqrt(dx * dx + dz * dz) > radius || Math.abs(p.y - y) > radius + 2) continue;
+         hurt(p, dmg, kb);
+         hit.add(p);
+      }
+      return hit;
+   }
+
+   private void ring(double r, Sound snd) {
+      for (int i = 0; i < 24; i++) {
+         double a = Math.PI * 2 * i / 24;
+         level.addParticleEffect(add(Math.cos(a) * r, 0.3, Math.sin(a) * r), "minecraft:basic_flame_particle");
+      }
+      if (snd != null) level.addSound(this, snd, 1f, 1f);
+   }
+
+   private boolean grounded() { return onGround; }
+
+   /** своя физика: гравитация, прыжки, инерция (сущность наследует EntityLiving и сама не падает) */
+   private void physics(int diff) {
+      for (int i = 0; i < Math.min(diff, 4); i++) {
+         motionY -= GRAVITY;
+         if (motionY < -2.5) motionY = -2.5;
+         move(motionX, motionY, motionZ);
+         if (onGround) {
+            if (motionY < 0) motionY = 0;
+            motionX *= 0.5;
+            motionZ *= 0.5;
+            if (Math.abs(motionX) < 0.003) motionX = 0;
+            if (Math.abs(motionZ) < 0.003) motionZ = 0;
+         }
+      }
+   }
+
+   /** рывок в точку за n тиков: ровно столько, чтобы приземлиться к моменту удара */
+   private void jump(double toX, double toZ, int n, double maxHoriz) {
+      n = Math.max(4, n);
+      double dx = toX - x, dz = toZ - z, len = Math.sqrt(dx * dx + dz * dz);
+      double hv = len < 0.01 ? 0 : Math.min(maxHoriz, len / n);
+      double vy = GRAVITY / 2 * (n + 1);
+      setMotion(new Vector3(len < 0.01 ? 0 : dx / len * hv, vy, len < 0.01 ? 0 : dz / len * hv));
+   }
+
+   /** если босс ещё в воздухе к моменту удара, быстро прижимаем к земле */
+   private void forceLand() {
+      if (!grounded()) { motionX *= 0.3; motionZ *= 0.3; motionY = Math.min(motionY, -0.9); }
+   }
+
+   // ---------- умения ----------
+
+   private void ev(int at, Runnable r) { tl.add(new Evt(at, r)); }
+
+   private void cast(Kind k, Player t) {
+      Settings s = S;
+      Skill sk = s.sk[k.ordinal()];
+      if (raging) stopAnim("rage_loop");
+      cur = k;
+      st = 0;
+      stLen = ticks(k.len);
+      tl.clear();
+      trackWhileCast = false;
+      double cdMult = raging ? s.rageCd : 1;
+      cd[k.ordinal()] = ticks(sk.cd * cdMult);
+      gcd = ticks(s.gcd * cdMult);
+      if (t != null) { lastTx = t.x; lastTz = t.z; hasLast = true; face(yawTo(t.x - x, t.z - z)); }
+      play(k.anim);
+
+      switch (k) {
+         case ATTACK -> {
+            for (double h : sk.hits) ev(ticks(h), () -> aoe(sk.radius, sk.dmg, sk.kb));
+         }
+         case SLAM -> {
+            for (double h : sk.hits) ev(ticks(h), () -> { aoe(sk.radius, sk.dmg, sk.kb); ring(Math.min(sk.radius, 6), Sound.RANDOM_EXPLODE); });
+         }
+         case ROAR -> {
+            for (double h : sk.hits) ev(ticks(h), () -> {
+               for (Player p : aoe(sk.radius, sk.dmg, sk.kb)) p.setOnFire((int) Math.max(0, s.roarFire));
+               ring(Math.min(sk.radius, 8), Sound.MOB_RAVAGER_ROAR);
+            });
+         }
+         case SPIN -> {
+            for (double h : sk.hits) ev(ticks(h), () -> { aoe(sk.radius, sk.dmg, sk.kb); ring(sk.radius, Sound.MOB_IRONGOLEM_THROW); });
+         }
+         case FLIP -> {
+            trackWhileCast = false;
+            int launch = ticks(s.flipLaunch), land = Math.max(launch + 6, ticks(sk.hits.length > 0 ? sk.hits[0] : 1.1));
+            ev(launch, () -> {
+               if (!grounded()) return;
+               Player tt = target();
+               double tx = tt != null ? tt.x : lastTx, tz = tt != null ? tt.z : lastTz;
+               jump(tx, tz, land - launch, s.flipDrift);
+            });
+            ev(land - 3, this::forceLand);
+            ev(land, () -> {
+               motionX = 0;
+               motionZ = 0;
+               aoe(sk.radius, sk.dmg, sk.kb);
+               ring(sk.radius, Sound.RANDOM_EXPLODE);
+            });
+         }
+         case LEAP -> {
+            int launch = ticks(s.leapLaunch), hit = Math.max(launch + 6, ticks(sk.hits.length > 0 ? sk.hits[0] : 0.95));
+            ev(launch, () -> {
+               if (!grounded()) return;
+               Player tt = target();
+               double tx = tt != null ? tt.x : lastTx, tz = tt != null ? tt.z : lastTz;
+               double dx = tx - x, dz = tz - z, len = Math.sqrt(dx * dx + dz * dz);
+               face(yawTo(dx, dz));
+               // не прыгаем дальше max-range и останавливаемся чуть не доходя до цели
+               double want = Math.max(0, Math.min(len, sk.max) - 1.0);
+               double k2 = len < 0.01 ? 0 : want / len;
+               jump(x + dx * k2, z + dz * k2, hit - launch, 1.6);
+            });
+            ev(hit - 3, this::forceLand);
+            ev(hit, () -> {
+               motionX = 0;
+               motionZ = 0;
+               aoe(sk.radius, sk.dmg, sk.kb);
+               ring(sk.radius, Sound.RANDOM_EXPLODE);
+            });
+         }
+         case COMBO -> {
+            trackWhileCast = true;
+            double[] h = sk.hits;
+            for (int i = 0; i < h.length; i++) {
+               boolean last = i == h.length - 1 && h.length > 1;
+               int at = ticks(h[i]);
+               if (last) {
+                  // последний удар с прыжком: подпрыгиваем так, чтобы приземлиться в момент удара
+                  int launch = Math.max(1, at - 8);
+                  ev(launch, () -> {
+                     if (!grounded()) return;
+                     Player tt = target();
+                     jump(tt != null ? tt.x : lastTx, tt != null ? tt.z : lastTz, at - launch, 0.12);
+                  });
+                  ev(at - 2, this::forceLand);
+                  ev(at, () -> {
+                     motionX = 0;
+                     motionZ = 0;
+                     aoe(s.comboLastRadius, sk.dmg * s.comboLastMult, s.comboLastKb);
+                     ring(s.comboLastRadius, Sound.RANDOM_EXPLODE);
+                  });
+               } else {
+                  ev(at, () -> { aoe(sk.radius, sk.dmg, sk.kb); ring(sk.radius * 0.6, Sound.MOB_IRONGOLEM_THROW); });
+               }
+            }
+         }
+         case RAGE -> {
+            ev(0, () -> level.addSound(this, Sound.MOB_ENDERDRAGON_GROWL, 1.5f, 0.7f));
+            ev(ticks(s.stompSec), () -> {
+               if (s.stompDmg > 0) aoe(s.stompRadius, s.stompDmg, s.stompKb);
+               ring(Math.min(s.stompRadius, 9), Sound.RANDOM_EXPLODE);
+            });
+         }
+      }
+   }
+
+   private void endCast() {
+      Kind k = cur;
+      cur = null;
+      tl.clear();
+      if (k == Kind.RAGE) raging = true;
+      startLoop();
+   }
+
+   private Kind pick(double len, Settings s) {
+      if (gcd > 0) return null;
+      List<Kind> list = new ArrayList<>();
+      int total = 0;
+      for (Kind k : Kind.values()) {
+         if (!k.pick) continue;
+         Skill sk = s.sk[k.ordinal()];
+         if (!sk.enabled || sk.chance <= 0 || cd[k.ordinal()] > 0 || len < sk.min || len > sk.max) continue;
+         list.add(k);
+         total += sk.chance;
+      }
+      if (list.isEmpty()) return null;
+      int r = RND.nextInt(total);
+      for (Kind k : list) {
+         r -= s.sk[k.ordinal()].chance;
+         if (r < 0) return k;
+      }
+      return list.get(list.size() - 1);
+   }
+
+   // ---------- основной цикл ----------
 
    @Override public boolean onUpdate(int tick) {
       if (closed) return false;
       int diff = Math.max(1, tick - lastUpdate);
       boolean up = super.onUpdate(tick);
       if (!isAlive()) return up;
-      attackCd -= diff;
-      skillCd -= diff;
+      Settings s = S;
+
+      for (int i = 0; i < cd.length; i++) if (cd[i] > 0) cd[i] -= diff;
+      gcd -= diff;
+      turnCd -= diff;
       Player t = target();
-      if (pending >= 0 && (pending -= diff) < 0) {
-         // удар срабатывает в нужный кадр анимации
-         for (Player p : new ArrayList<>(level.getPlayers().values())) {
-            double d = p.distance(this);
-            if (skill == 0 && d < 3.8) hurt(p, damage, 0.6);
-            if (skill == 1 && d < 7) hurt(p, damage * 1.4, 1.1);
-            if (skill == 2 && d < 10) { p.setOnFire(5); hurt(p, damage * 0.6, 0.2); }
-         }
-         if (skill > 0) {
-            for (int i = 0; i < 24; i++) {
-               double a = Math.PI * 2 * i / 24, r = skill == 1 ? 5 : 7;
-               level.addParticleEffect(add(Math.cos(a) * r, 0.3, Math.sin(a) * r), "minecraft:basic_flame_particle");
-            }
-         }
+      if (t != null) { lastTx = t.x; lastTz = t.z; hasLast = true; }
+
+      // ярость: один раз, когда HP ниже порога; ждём, пока закончится текущее умение
+      if (!raged && s.rageOn && cur == null && !turning && getHealth() <= getMaxHealth() * s.ragePct / 100.0) {
+         raged = true;
+         cast(Kind.RAGE, t);
       }
-      if (level.getBlockIdAt(getFloorX(), (int) Math.floor(y - 0.2), getFloorZ()) == 0) { move(0, -0.4 * diff, 0); updateMovement(); }
-      if (t == null) return true;
-      double dx = t.x - x, dz = t.z - z, len = Math.sqrt(dx * dx + dz * dz);
-      setRotation(Math.toDegrees(Math.atan2(-dx, dz)), 0);
-      if (pending < 0) {
-         if (skillCd <= 0 && len < 9) {
-            skill = 1 + new Random().nextInt(2);
-            play(skill == 1 ? "slam" : "roar");
-            pending = 20;
-            skillCd = 160;
-         } else if (len < 3.2 && attackCd <= 0) {
-            skill = 0;
-            play("attack");
-            pending = 10;
-            attackCd = 30;
-         } else if (len > 2.5) {
-            double sp = 0.16 * diff;
-            move(dx / len * sp, 0, dz / len * sp);
+
+      if (cur != null) {
+         st += diff;
+         if (trackWhileCast && t != null) rotateTo(yawTo(t.x - x, t.z - z), s.rotate);
+         for (Iterator<Evt> it = tl.iterator(); it.hasNext(); ) {
+            Evt e = it.next();
+            if (st >= e.at()) { it.remove(); e.run().run(); }
+         }
+         if (st >= stLen) endCast();
+      } else if (turning) {
+         if (t != null) {
+            // плавный доворот: каждый тик закрываем долю оставшегося угла, к концу анимации смотрим на цель
+            double diffYaw = wrap(yawTo(t.x - x, t.z - z) - yaw);
+            face(yaw + diffYaw / Math.max(1, turnLeft));
+         }
+         turnLeft -= diff;
+         if (turnLeft <= 0) { turning = false; startLoop(); }
+      } else if (raging && (loopT -= diff) <= 0) {
+         startLoop();
+      }
+
+      physics(diff);
+
+      if (t != null && cur == null && !turning) {
+         double dx = t.x - x, dz = t.z - z, len = Math.sqrt(dx * dx + dz * dz);
+         double want = yawTo(dx, dz);
+         double ad = wrap(want - yaw);
+
+         Kind k = pick(len, s);
+         if (k != null) {
+            cast(k, t);
+         } else if (s.turnOn && turnCd <= 0 && Math.abs(ad) >= s.turnAngle && len > 1.5) {
+            turnCd = ticks(s.turnCd) + 14;
+            if (RND.nextInt(100) < s.turnChance) {
+               // цель слева или справа: положительная разница = поворот вправо
+               if (raging) stopAnim("rage_loop");
+               play(ad > 0 ? "turn_r" : "turn_l");
+               turning = true;
+               turnLeft = 14; // 0.7 с
+            } else {
+               rotateTo(want, s.rotate);
+            }
+         } else {
+            rotateTo(want, s.rotate);
+            if (len > 2.5 && Math.abs(ad) < 100) {
+               double sp = s.move * (raging ? s.rageSpeed : 1) * diff;
+               move(dx / len * sp, 0, dz / len * sp);
+            }
          }
       }
       updateMovement();

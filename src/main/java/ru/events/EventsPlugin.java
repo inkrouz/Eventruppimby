@@ -1181,9 +1181,7 @@ public class EventsPlugin extends PluginBase implements Listener {
             String var6 = a[0].toLowerCase();
             switch (var6) {
                case "decay":
-                  if (p != null) {
-                     this.decay.command(p, a);
-                  }
+                  this.decay.command(s, a);
                   return true;
                case "wand":
                   if (p != null) {
