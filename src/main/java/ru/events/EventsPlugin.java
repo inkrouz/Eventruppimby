@@ -60,10 +60,12 @@ public class EventsPlugin extends PluginBase implements Listener {
    private String lastMinute = "";
 
    Decay decay;
+   final Hud hud = new Hud();
 
    public void onEnable() {
       FakeChest.init(this);
       this.saveDefaultConfig();
+      this.ensureHudConfig();
 
       for (String d : new String[]{"events", "structures", "backups"}) {
          new File(this.getDataFolder(), d).mkdirs();
@@ -84,6 +86,15 @@ public class EventsPlugin extends PluginBase implements Listener {
       this.getServer().getScheduler().scheduleRepeatingTask(this, new Task() {
          public void onRun(int t) {
             EventsPlugin.this.tick();
+         }
+      }, 20);
+      this.getServer().getScheduler().scheduleRepeatingTask(this, new Task() {
+         public void onRun(int t) {
+            try {
+               EventsPlugin.this.hudTick();
+            } catch (Throwable ex) {
+               EventsPlugin.this.getLogger().warning("HUD: " + ex);
+            }
          }
       }, 20);
 
@@ -126,6 +137,7 @@ public class EventsPlugin extends PluginBase implements Listener {
 
       LootEditor.cleanupAll();
       FakeChest.restoreAll(this);
+      this.hud.hideAllExcept(java.util.Collections.<Player>emptyList());
    }
 
    private static String fid(String n) {
@@ -274,6 +286,132 @@ public class EventsPlugin extends PluginBase implements Listener {
 
    public boolean isKey(Item it, EventData d) {
       return it != null && !it.isNull() && it.hasCompoundTag() && d.keyId.equals(it.getNamedTag().getString("EvKey"));
+   }
+
+   /** Добавляет блок hud: в config.yml текстом (чтобы не потерять комментарии), если его там ещё нет. */
+   private void ensureHudConfig() {
+      try {
+         File f = new File(this.getDataFolder(), "config.yml");
+         String cur = f.exists() ? new String(java.nio.file.Files.readAllBytes(f.toPath()), java.nio.charset.StandardCharsets.UTF_8) : "";
+         if (cur.matches("(?s).*(^|\\n)hud:.*")) {
+            return;
+         }
+         java.io.InputStream in = this.getResource("hud_config.yml");
+         if (in == null) {
+            return;
+         }
+         String block = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+         in.close();
+         if (!cur.isEmpty() && !cur.endsWith("\n")) {
+            cur += "\n";
+         }
+         java.nio.file.Files.write(f.toPath(), (cur + block).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+         this.reloadConfig();
+      } catch (Exception ex) {
+         this.getLogger().warning("Не удалось добавить блок hud в config.yml: " + ex);
+      }
+   }
+
+   private static String hudColor(String s) {
+      return s == null ? "" : s.replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1");
+   }
+
+   /** Строки табло для ивента: {заголовок, вторая строка} или null, если для этого состояния табло выключено. */
+   String[] hudLines(ActiveEvent ev, String stateKey, String time) {
+      cn.nukkit.utils.Config c = this.getConfig();
+      String ep = "hud.events." + ev.d.name + ".";
+      if (!c.getBoolean(ep + "enabled", true)) {
+         return null;
+      }
+      String sp = "hud.states." + stateKey + ".";
+      String own = ep + stateKey + ".";
+      boolean show = c.exists(own + "show") ? c.getBoolean(own + "show", true) : c.getBoolean(sp + "show", true);
+      if (!show) {
+         return null;
+      }
+      String l1 = c.exists(own + "line1") ? c.getString(own + "line1", "") : c.getString(sp + "line1", "{title}");
+      String l2 = c.exists(own + "line2") ? c.getString(own + "line2", "") : c.getString(sp + "line2", "§7{x} {y} {z}");
+      String[] out = new String[]{l1, l2};
+      for (int i = 0; i < 2; i++) {
+         out[i] = hudColor(this.fill(out[i], ev, time))
+            .replace("{opened}", String.valueOf(ev.openedCount()))
+            .replace("{total}", String.valueOf(ev.slotCount()))
+            .replace("{left}", String.valueOf(ev.hudBlocksLeft()));
+      }
+      return out;
+   }
+
+   /** Раз в секунду собирает табло для каждого игрока. */
+   private void hudTick() {
+      java.util.Collection<Player> online = this.getServer().getOnlinePlayers().values();
+      if (!this.getConfig().getBoolean("hud.enabled", true)) {
+         this.hud.hideAllExcept(java.util.Collections.<Player>emptyList());
+         return;
+      }
+      int max = Math.max(1, this.getConfig().getInt("hud.max-events", 2));
+      boolean worldOnly = "world".equalsIgnoreCase(this.getConfig().getString("hud.audience", "all"));
+
+      List<ActiveEvent> evs = new ArrayList<>();
+      java.util.Map<ActiveEvent, String[]> lines = new java.util.HashMap<>();
+      for (ActiveEvent ev : new ArrayList<>(this.active.values())) {
+         String[] l = ev.hudLinesNow();
+         if (l != null) {
+            evs.add(ev);
+            lines.put(ev, l);
+         }
+      }
+      List<Player> shown = new ArrayList<>();
+      for (Player p : online) {
+         if (!p.isOnline()) {
+            continue;
+         }
+         List<String> out = new ArrayList<>();
+         int n = 0;
+         String[] dl = this.decay == null ? null : this.decay.hudFor(p);
+         if (dl != null) {
+            addHud(out, dl);
+            n++;
+         }
+         List<ActiveEvent> mine = new ArrayList<>();
+         for (ActiveEvent ev : evs) {
+            if (!worldOnly || ev.level == p.getLevel()) {
+               mine.add(ev);
+            }
+         }
+         mine.sort((a, b) -> Double.compare(this.hudDist(p, a), this.hudDist(p, b)));
+         for (ActiveEvent ev : mine) {
+            if (n >= max) {
+               break;
+            }
+            addHud(out, lines.get(ev));
+            n++;
+         }
+         if (out.isEmpty()) {
+            this.hud.hide(p);
+         } else {
+            this.hud.show(p, String.join("\n", out));
+            shown.add(p);
+         }
+      }
+      this.hud.hideAllExcept(shown);
+   }
+
+   private static void addHud(List<String> out, String[] l) {
+      if (!l[0].isEmpty()) {
+         out.add(l[0]);
+      }
+      if (!l[1].isEmpty()) {
+         out.add(l[1]);
+      }
+   }
+
+   private double hudDist(Player p, ActiveEvent ev) {
+      if (p.getLevel() != ev.level) {
+         return 1.0E12;
+      }
+      double dx = p.getX() - ev.cx;
+      double dz = p.getZ() - ev.cz;
+      return dx * dx + dz * dz;
    }
 
    public String fill(String s, ActiveEvent ev, String time) {
@@ -940,6 +1078,7 @@ public class EventsPlugin extends PluginBase implements Listener {
    @EventHandler
    public void onQuit(PlayerQuitEvent e) {
       this.gui.clear(e.getPlayer());
+      this.hud.forget(e.getPlayer());
       this.picking.remove(e.getPlayer().getName());
       this.sels.remove(e.getPlayer().getName());
       this.useDebounce.remove(e.getPlayer().getName());

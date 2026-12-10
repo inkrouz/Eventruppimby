@@ -5,7 +5,8 @@
 ## Установка
 1. `EventsPlugin.jar` в `plugins/` (старый jar удалить).
 2. `RuppimBoss.mcpack` в `resource_packs/`, включить `features.enable-experiment-mode`.
-3. LumiEconomy в `plugins/` для выплат.
+3. `RuppimHud.mcpack` в `resource_packs/` (табло в углу экрана, см. раздел «Табло в углу»). Без него игроки увидят текст табло над хотбаром.
+4. LumiEconomy в `plugins/` для выплат.
 
 ## Распад
 1. Рамка портала, как портал в ад: `/event pos1`, `/event pos2` — плоская стена, затем `/event decay frame`. Блок в руке не нужен: обсидиан и портал строятся сами.
@@ -15,6 +16,21 @@
    Во время ивента она закрыта, после ивента телепортирует в указанный мир (пусто = точка `exit`). Убрать: `unframe2`. Сбросить мир: `/event decay world -`.
 4. В мире арены: `/event decay set boss`, `set mob` (несколько), `set split` (стоя на высоте границы PvP). `set top` / `set exit` нужны, только если мир не указан.
 5. `/event decay` — меню: настройки, лут, запуск.
+
+## Табло в углу (HUD)
+Над хотбаром больше ничего не показывается: таймеры экшнбаром и боссбар Распада убраны везде.
+Вместо этого, пока ивент идёт, в правом верхнем углу появляется маленькое табло: первая строка - название ивента, вторая - координаты (и время).
+Работает для всех ивентов: обычные (отсчёт / открыт), вечные, постройки с ключом (рейд) и режим блоков, плюс Распад.
+Нужен ресурспак `RuppimHud.mcpack` (исходники `resourcepack/RuppimHud/`, пересборка: `python3 tools/make_hud_pack.py`).
+Позиция и размер текста - переменные `$evhud_x`, `$evhud_y`, `$evhud_scale` в `resourcepack/RuppimHud/ui/hud_screen.json`.
+
+Настройки обычных ивентов - блок `hud:` в `config.yml` (добавляется сам при первом запуске, применить: `/event reload`):
+- `hud.enabled` - общий выключатель, `hud.max-events` - сколько ивентов показывать сразу, `hud.audience` - `all` или `world`.
+- `hud.states.<состояние>.show / line1 / line2` - что писать для `countdown`, `open`, `raid`, `raid-closing`, `blocks`.
+  Подстановки: `{title} {name} {place} {world} {x} {y} {z} {time} {opened} {total} {left}`.
+- `hud.events.<имя ивента>` - свои тексты или `enabled: false` для конкретного ивента.
+
+Распад: `decay.yml` -> `show-hud` (есть в меню настроек), тексты `messages.hud-title`, `hud-countdown`, `hud-running`.
 
 ## Голограммы
 `/event` → ивент → «Голограммы».

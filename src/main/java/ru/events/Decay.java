@@ -53,12 +53,11 @@ public final class Decay implements Listener {
       d("timer-enabled", true, "Работает ли таймер вообще.\ntrue  - ивент запускается сам каждые interval-min минут;\nfalse - автозапуска нет, ивент стартует только командой /event decay start");
       d("interval-min", 60, "Интервал между автозапусками, минут (0 = автозапуск выключен). Отсчёт идёт от конца прошлого ивента или от старта сервера");
       d("duration-sec", 900, "Длительность ивента, сек");
-      d("countdown-before-sec", 60, "Отсчёт до старта, сек: за столько секунд до автозапуска всем игрокам показывается\nобратный отсчёт (боссбар/экшнбар, цифры 5-4-3-2-1 на экране). 0 = без отсчёта");
+      d("countdown-before-sec", 60, "Отсчёт до старта, сек: за столько секунд до автозапуска всем игрокам показывается\nобратный отсчёт (табло в углу, цифры 5-4-3-2-1 на экране). 0 = без отсчёта");
       d("countdown-on-manual-start", false, "Делать ли такой же отсчёт при ручном запуске командой /event decay start\n(команда /event decay start now всегда стартует сразу)");
       d("announce-times", Arrays.asList(300, 60, 30, 10, 5), "Когда объявлять в чат, сколько осталось, сек.\nДо старта пишется сообщение announce-start, во время ивента - announce-end.\nПустой список [] = не объявлять");
-      d("show-bossbar", true, "Показывать оставшееся время полосой босса (боссбар)");
-      d("show-actionbar", true, "Показывать оставшееся время над хотбаром (экшнбар)");
-      d("bar-audience", "arena", "Кому показывать время во время ивента: arena - только игрокам на арене, all - всем игрокам сервера.\nОтсчёт до старта всегда видят все");
+      d("show-hud", true, "Показывать мини-табло в правом верхнем углу (название ивента и координаты портала).\nНужен ресурспак RuppimHud.mcpack. Тексты - в messages.hud-title / hud-countdown / hud-running");
+      d("bar-audience", "arena", "Кому показывать табло во время ивента: arena - только игрокам на арене, all - всем игрокам сервера.\nОтсчёт до старта всегда видят все");
       d("time-format", "mm:ss", "Формат времени. H/HH - часы, m/mm - минуты, s/ss - секунды (двойная буква = с нулём впереди).\nТекст в одинарных кавычках пишется как есть. Примеры: mm:ss | H:mm:ss | m 'мин' s 'сек'\nЕсли часов в формате нет, минуты считаются полностью (75:00)");
       d("after-boss-kill-sec", -1, "Сколько секунд оставить до конца ивента после убийства босса (чтобы забрать лут).\n-1 = не сокращать, ивент идёт до конца времени");
       d("timeout-reward-percent", 50, "Если время вышло, а босс жив: какую часть фонда damage-pool выплатить за нанесённый урон, % (0 = ничего)");
@@ -128,10 +127,9 @@ public final class Decay implements Listener {
       msg("announce-end", "§5[Распад] §7до конца ивента §e{time}", "Объявление во время ивента");
       msg("countdown-title", "§5§lРАСПАД", "Заголовок на экране при отсчёте (последние 5 секунд)");
       msg("countdown-sub", "§7Старт через §e{sec}", null);
-      msg("bossbar-countdown", "§5Распад §7начнётся через §e{time}", "Боссбар до старта");
-      msg("actionbar-countdown", "§5Распад §7старт через §e{time}", "Экшнбар до старта");
-      msg("bossbar-running", "§5Распад §7| осталось §e{time}", "Боссбар во время ивента");
-      msg("actionbar-running", "§5Распад §7| осталось §e{time}", "Экшнбар во время ивента");
+      msg("hud-title", "§5§lРАСПАД", "Табло в правом верхнем углу: первая строка (название). Пусто = не показывать строку");
+      msg("hud-countdown", "§7{x} {y} {z} §8| §e{time}", "Табло до старта: вторая строка. {x} {y} {z} - портал, {time} - время до старта");
+      msg("hud-running", "§7{x} {y} {z} §8| §a{time}", "Табло во время ивента: вторая строка. {x} {y} {z} - портал, {time} - сколько осталось");
       msg("portal-open-title", "§5§lРАСПАД", "Объявление о старте (заголовок + чат)");
       msg("portal-open-sub", "§7Портал открыт: §f{x} {y} {z}", null);
       msg("ended-title", "§5§lРАСПАД", "Объявление о конце ивента");
@@ -205,8 +203,7 @@ public final class Decay implements Listener {
       d("gui.settings.interval-min", "Автозапуск каждые N минут (0 = выкл)", null);
       d("gui.settings.duration-sec", "Длительность, сек", null);
       d("gui.settings.countdown-before-sec", "Отсчёт до старта, сек", null);
-      d("gui.settings.show-bossbar", "Показывать время боссбаром", null);
-      d("gui.settings.show-actionbar", "Показывать время над хотбаром", null);
+      d("gui.settings.show-hud", "Табло в углу экрана (название и координаты)", null);
       d("gui.settings.time-format", "Формат времени (mm:ss)", null);
       d("gui.settings.mob-type", "Моб сверху (Blaze, Zombie...)", null);
       d("gui.settings.mob-count", "Сколько мобов", null);
@@ -257,7 +254,6 @@ public final class Decay implements Listener {
    private final Map<UUID, Double> dmg = new HashMap<>();
    private final Map<UUID, String> names = new HashMap<>();
    private final Set<Integer> announced = new HashSet<>();
-   private final Map<UUID, Long> bars = new HashMap<>();
    private int ticks;
 
    Decay(EventsPlugin pl) {
@@ -482,41 +478,21 @@ public final class Decay implements Listener {
       }
    }
 
-   // ---------- боссбар / экшнбар ----------
-   private Collection<Player> audience(boolean all) {
-      if (all || "all".equalsIgnoreCase(cs("bar-audience"))) return pl.getServer().getOnlinePlayers().values();
-      Level a = arena();
-      return a == null ? Collections.<Player>emptyList() : a.getPlayers().values();
-   }
-
-   private void showBars(Collection<Player> who, String barText, String actionText, double frac) {
-      boolean useBar = cb("show-bossbar"), useAction = cb("show-actionbar");
-      int len = (int) Math.max(0, Math.min(100, Math.round(frac * 100)));
-      Set<UUID> seen = new HashSet<>();
-      for (Player p : who) {
-         if (!p.isOnline()) continue;
-         if (useAction) p.sendActionBar(actionText);
-         if (useBar) {
-            seen.add(p.getUniqueId());
-            Long id = bars.get(p.getUniqueId());
-            if (id == null || p.getDummyBossBar(id) == null) bars.put(p.getUniqueId(), p.createBossBar(barText, len));
-            else p.updateBossBar(barText, len, id);
-         }
+   // ---------- табло в углу экрана ----------
+   /** строки табло для игрока {название, координаты и время} или null, если показывать не нужно */
+   String[] hudFor(Player p) {
+      if (state == State.IDLE || !cb("show-hud")) return null;
+      if (state == State.RUNNING && !"all".equalsIgnoreCase(cs("bar-audience"))) {
+         Level a = arena();
+         if (a == null || p.getLevel() != a) return null;
       }
-      dropBars(seen);
+      int[] b = box();
+      if (b == null) return null;
+      String t = fmt(leftSec(state == State.COUNTDOWN ? nextAt : endAt));
+      return new String[]{
+         m("hud-title"),
+         m(state == State.COUNTDOWN ? "hud-countdown" : "hud-running", "time", t, "x", b[0], "y", b[1], "z", b[2])};
    }
-
-   private void dropBars(Set<UUID> keep) {
-      for (Iterator<Map.Entry<UUID, Long>> it = bars.entrySet().iterator(); it.hasNext(); ) {
-         Map.Entry<UUID, Long> e = it.next();
-         if (keep.contains(e.getKey())) continue;
-         Player p = pl.getServer().getOnlinePlayers().get(e.getKey());
-         if (p != null && p.isOnline()) p.removeBossBar(e.getValue());
-         it.remove();
-      }
-   }
-
-   private void clearBars() { dropBars(Collections.emptySet()); }
 
    private String pos(Player p) {
       return p.getLevel().getName() + ";" + p.x + ";" + p.y + ";" + p.z + ";" + p.yaw + ";" + p.pitch;
@@ -567,7 +543,7 @@ public final class Decay implements Listener {
          String old = c.getString(m[0], "");
          if (cs(m[1]).isEmpty() && old.contains(";")) c.set(m[1], old.split(";")[0]);
       }
-      for (String k : new String[]{"top", "exit", "boss", "mob-points"})
+      for (String k : new String[]{"top", "exit", "boss", "mob-points", "show-bossbar", "show-actionbar", "messages.bossbar-countdown", "messages.actionbar-countdown", "messages.bossbar-running", "messages.actionbar-running", "gui.settings.show-bossbar", "gui.settings.show-actionbar"})
          if (c.exists(k)) { c.remove(k); changed = true; }
       if (changed) save();
    }
@@ -812,7 +788,6 @@ public final class Decay implements Listener {
       nextMobs = 0;
       nextAt = 0;
       lastShown = -1;
-      clearBars();
       int[] b = box();
       Notify.all(pl, m("portal-open-title"), m("portal-open-sub", "x", b[0], "y", b[1], "z", b[2]));
    }
@@ -844,7 +819,6 @@ public final class Decay implements Listener {
 
    private void cancelCountdown() {
       state = State.IDLE;
-      clearBars();
       schedule();
    }
 
@@ -889,7 +863,6 @@ public final class Decay implements Listener {
          Level a = arena();
          if (a != null) for (Entity e : a.getEntities()) if (e instanceof NetherBoss && !e.closed) e.close();
       } catch (Throwable ignored) { }
-      clearBars();
       schedule();
       if (r != Reason.SHUTDOWN) {
          Notify.all(pl, m("ended-title"), m(r == Reason.TIMEOUT ? "ended-timeout" : "ended-admin"));
@@ -941,7 +914,6 @@ public final class Decay implements Listener {
          return;
       }
       String t = fmt(left);
-      showBars(audience(true), m("bossbar-countdown", "time", t), m("actionbar-countdown", "time", t), (double) left / Math.max(1, countdownTotal));
       if (left <= 5 && left != lastShown) {
          lastShown = left;
          for (Player p : pl.getServer().getOnlinePlayers().values()) {
@@ -956,8 +928,6 @@ public final class Decay implements Listener {
       long left = leftSec(endAt);
       announce(left, "announce-end");
       Level a = arena();
-      String t = fmt(left);
-      showBars(audience(false), m("bossbar-running", "time", t), m("actionbar-running", "time", t), (double) left / Math.max(totalSec, left));
       if (a == null || a.getPlayers().isEmpty()) return;
       mobList.removeIf(e -> e.closed || !e.isAlive());
       if (now >= nextMobs) {
@@ -1300,7 +1270,7 @@ public final class Decay implements Listener {
    /** поле окна настроек: ключ и тип (i - целое, t - текст, b - переключатель) */
    private static final String[][] FIELDS = {
       {"world", "w"}, {"world2", "w"}, {"timer-enabled", "b"}, {"interval-min", "i"}, {"duration-sec", "i"}, {"countdown-before-sec", "i"},
-      {"show-bossbar", "b"}, {"show-actionbar", "b"}, {"time-format", "t"},
+      {"show-hud", "b"}, {"time-format", "t"},
       {"mob-type", "t"}, {"mob-count", "i"}, {"mob-hp", "i"}, {"mob-respawn-sec", "i"}, {"mob-coins", "i"}, {"mob-item-chance", "i"},
       {"boss-type", "t"}, {"boss-hp", "i"}, {"boss-damage", "i"}, {"kill-reward", "i"}, {"damage-pool", "i"}};
 

@@ -709,6 +709,48 @@ public class ActiveEvent {
       }
    }
 
+   /** сколько целых (не сломанных) блоков в режиме блоков */
+   int hudBlocksLeft() {
+      int n = 0;
+
+      for (ActiveEvent.Slot s : this.slots) {
+         if (!s.broken) {
+            n++;
+         }
+      }
+
+      return n;
+   }
+
+   /** Строки табло в углу экрана для текущего состояния ивента или null, если показывать нечего. */
+   String[] hudLinesNow() {
+      if (this.state == ActiveEvent.State.PLACING || this.state == ActiveEvent.State.RESTORING) {
+         return null;
+      }
+
+      long now = System.currentTimeMillis();
+      String key;
+      String time = "";
+      if (this.isBlockMode()) {
+         key = "blocks";
+      } else if (this.isRaid()) {
+         if (this.closeAt > 0L) {
+            key = "raid-closing";
+            time = fmt((this.closeAt - now + 999L) / 1000L);
+         } else {
+            key = "raid";
+         }
+      } else if (this.state == ActiveEvent.State.COUNTDOWN) {
+         key = "countdown";
+         time = fmt((this.openAt - now + 999L) / 1000L);
+      } else {
+         key = "open";
+         time = fmt((this.endAt - now + 999L) / 1000L);
+      }
+
+      return this.plugin.hudLines(this, key, time);
+   }
+
    public void tick() {
       this.tickCount++;
       if (this.state == ActiveEvent.State.PLACING && System.currentTimeMillis() - this.bornAt > 120000L) {

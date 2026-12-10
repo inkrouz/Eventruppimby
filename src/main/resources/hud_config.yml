@@ -1,0 +1,48 @@
+
+# ══════════════════════════════════════════════════════════════
+#  HUD: мини-табло в правом верхнем углу экрана
+#  Нужен ресурспак RuppimHud.mcpack (положить в resource_packs/ и включить).
+#  Этот блок добавляется в config.yml сам. Применить правки: /event reload
+#  Подстановки: {title} {name} {place} {world} {x} {y} {z} {time}
+#  {opened} {total} - открыто и всего контейнеров, {left} - целых блоков (режим блоков)
+#  Цвета: § (или &). Строка line2 пустая - табло будет из одной строки.
+#  Для Распада настройки отдельно: decay.yml (show-hud, messages.hud-*).
+# ══════════════════════════════════════════════════════════════
+hud:
+  enabled: true
+  # сколько ивентов показывать одновременно (каждый - две строки). Ближайшие к игроку первыми
+  max-events: 2
+  # кому показывать: all - всем игрокам сервера, world - только игрокам в мире ивента
+  audience: all
+  # что писать для каждого состояния ивента
+  states:
+    countdown:
+      show: true
+      line1: "{title}"
+      line2: "§7{x} {y} {z} §8| §e{time}"
+    open:
+      show: true
+      line1: "{title}"
+      line2: "§7{x} {y} {z} §8| §a{time}"
+    raid:
+      show: true
+      line1: "{title}"
+      line2: "§7{x} {y} {z} §8| §cнужен ключ §7{opened}/{total}"
+    raid-closing:
+      show: true
+      line1: "{title}"
+      line2: "§7{x} {y} {z} §8| §e{time}"
+    blocks:
+      show: true
+      line1: "{title}"
+      line2: "§7{x} {y} {z} §8| §f{left}/{total}"
+  # свои настройки для конкретного ивента (по его имени). Пример:
+  # events:
+  #   мой_ивент:
+  #     enabled: true
+  #     open:
+  #       line1: "{title} §7(лут)"
+  #       line2: "§f{x} {y} {z}"
+  #     countdown:
+  #       show: false
+  events: {}

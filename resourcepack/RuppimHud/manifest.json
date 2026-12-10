@@ -1,0 +1,29 @@
+{
+ "format_version": 2,
+ "header": {
+  "name": "RuppimHud",
+  "description": "Табло ивентов в правом верхнем углу",
+  "uuid": "06a6096c-2e44-45dc-9a15-8de05fa732a5",
+  "version": [
+   1,
+   0,
+   0
+  ],
+  "min_engine_version": [
+   1,
+   19,
+   0
+  ]
+ },
+ "modules": [
+  {
+   "type": "resources",
+   "uuid": "ddb99f58-6a13-416a-acae-a6af3a58f176",
+   "version": [
+    1,
+    0,
+    0
+   ]
+  }
+ ]
+}
