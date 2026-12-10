@@ -15,25 +15,41 @@
     "$evhud_scale": 1.0,
     "controls": [
       {
-        "evhud_label": {
-          "type": "label",
+        "evhud_box": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_hud_bg",
+          "alpha": 0.7,
+          "size": [
+            "100%c + 8px",
+            "100%c + 6px"
+          ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
             "$evhud_x",
             "$evhud_y"
           ],
-          "max_size": [
-            "60%",
-            "100%"
-          ],
-          "color": "$tool_tip_text",
-          "layer": 31,
-          "text": "$actionbar_text",
-          "text_alignment": "right",
-          "font_scale_factor": "$evhud_scale",
-          "shadow": true,
-          "localize": false
+          "layer": 30,
+          "controls": [
+            {
+              "evhud_label": {
+                "type": "label",
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "max_size": [
+                  240,
+                  200
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "text": "$actionbar_text",
+                "text_alignment": "right",
+                "font_scale_factor": "$evhud_scale",
+                "shadow": true,
+                "localize": false
+              }
+            }
+          ]
         }
       }
     ]
