@@ -10,9 +10,9 @@
       0,
       0
     ],
-    "$evhud_x": -2,
-    "$evhud_y": 2,
-    "$evhud_scale": 1.0,
+    "$evhud_x": -20,
+    "$evhud_y": 4,
+    "$evhud_scale": 1.3,
     "controls": [
       {
         "evhud_label": {
