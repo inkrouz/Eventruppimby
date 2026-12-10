@@ -1,84 +1,36 @@
 {
   "namespace": "hud",
   "hud_actionbar_text": {
-    "type": "panel",
+    "type": "image",
+    "$evhud_x": 0,
+    "$evhud_y": 0,
+    "$evhud_scale": 0.9,
     "size": [
-      "100%",
-      "100%"
+      "100%c + 4px",
+      "100%c + 3px"
     ],
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
     "offset": [
-      0,
-      0
+      "$evhud_x",
+      "$evhud_y"
     ],
-    "propagate_alpha": true,
-    "alpha": "@hud.anim_actionbar_text_alpha_out",
+    "texture": "textures/ui/hud_tip_text_background",
+    "alpha": "@hud.anim_actionbar_text_background_alpha_out",
     "controls": [
       {
-        "evhud_normal": {
-          "type": "image",
-          "size": [
-            "100%c + 12px",
-            "100%c + 5px"
-          ],
-          "offset": [
-            0,
-            "50%-68px"
-          ],
-          "texture": "textures/ui/hud_tip_text_background",
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out",
-          "visible": "(not ((%.6s * $actionbar_text) = 'EVHUD1'))",
-          "controls": [
-            {
-              "actionbar_message": {
-                "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
-                "color": "$tool_tip_text",
-                "enable_profanity_filter": true,
-                "layer": 31,
-                "text": "$actionbar_text",
-                "shadow": true,
-                "localize": false
-              }
-            }
-          ]
-        }
-      },
-      {
-        "evhud_corner": {
-          "type": "image",
-          "$evhud_x": 0,
-          "$evhud_y": 0,
-          "$evhud_scale": 0.9,
-          "size": [
-            "100%c + 4px",
-            "100%c + 3px"
-          ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            "$evhud_x",
-            "$evhud_y"
-          ],
-          "texture": "textures/ui/hud_tip_text_background",
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out",
-          "visible": "(((%.6s * $actionbar_text) = 'EVHUD1') and (not (($actionbar_text - 'EVHUD1') = '')))",
-          "controls": [
-            {
-              "evhud_text": {
-                "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "text": "($actionbar_text - 'EVHUD1')",
-                "text_alignment": "right",
-                "font_scale_factor": "$evhud_scale",
-                "shadow": true,
-                "localize": false
-              }
-            }
-          ]
+        "actionbar_message": {
+          "type": "label",
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "color": "$tool_tip_text",
+          "layer": 31,
+          "text": "($actionbar_text - 'EVHUD1')",
+          "text_alignment": "right",
+          "font_scale_factor": "$evhud_scale",
+          "shadow": true,
+          "localize": false,
+          "alpha": "@hud.anim_actionbar_text_alpha_out"
         }
       }
     ]
