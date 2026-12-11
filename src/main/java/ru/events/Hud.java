@@ -7,13 +7,14 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Мини-табло в правом верхнем углу, как на NeverTime: плашка названия и под ней плашка координат.
- * Уходит игроку actionbar'ом из двух строк, плашки рисует ресурспак RuppimHud (без вычислений на клиенте).
- * Чтобы убрать табло, достаточно перестать его слать: оно само гаснет за пару секунд.
+ * Мини-табло в правом верхнем углу. Текст уходит игроку как actionbar с меткой TAG в начале;
+ * ресурспак RuppimHud видит метку и рисует текст в углу (а не над хотбаром).
+ * Без этого пака метка не скрывается: игрок увидит текст над хотбаром вместе с меткой,
+ * поэтому пак нужен всем игрокам.
  */
 public final class Hud {
-   /** ширина текста, помещающегося в плашку координат (ширина coords_bg в hud_screen.json минус поля) */
-   private static final int COORDS_INNER = 60;
+   /** Должна совпадать с меткой в resourcepack/RuppimHud/ui/hud_screen.json */
+   public static final String TAG = "";
 
    private final Set<UUID> shown = new HashSet<>();
 
@@ -34,12 +35,12 @@ public final class Hud {
       for (char c : coords.replaceAll("§.", "").toCharArray()) {
          width += c == ' ' ? 4 : c == ',' ? 2 : 6;
       }
-      return coords + "    ".substring(0, Math.max(0, Math.min(4, (COORDS_INNER - width) / 8)));
+      return coords + "    ".substring(0, Math.max(0, Math.min(4, (60 - width) / 8)));
    }
 
-   /** показать/обновить табло */
-   public void show(Player p, String title, String coords) {
-      p.sendActionBar(title + "\n" + center(coords));
+   /** показать/обновить табло; text - строки через \n */
+   public void show(Player p, String text) {
+      p.sendActionBar(TAG + text);
       this.shown.add(p.getUniqueId());
    }
 

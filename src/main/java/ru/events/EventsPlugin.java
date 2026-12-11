@@ -351,9 +351,10 @@ public class EventsPlugin extends PluginBase implements Listener {
          return null;
       }
       String l1 = c.exists(own + "line1") ? c.getString(own + "line1", "") : c.getString(sp + "line1", "{title}");
-      String l2 = c.exists(own + "line2") ? c.getString(own + "line2", "") : c.getString(sp + "line2", "§6{x}, {z}");
-      String[] out = new String[]{l1, l2};
-      for (int i = 0; i < 2; i++) {
+      String l2 = c.exists(own + "line2") ? c.getString(own + "line2", "") : c.getString(sp + "line2", "§7{x} {y} {z}");
+      String st = c.exists(ep + "status." + stateKey) ? c.getString(ep + "status." + stateKey, "") : c.getString("hud.status." + stateKey, defStatus(stateKey));
+      String[] out = new String[]{l1, l2, st};
+      for (int i = 0; i < 3; i++) {
          out[i] = hudColor(this.fill(out[i], ev, time))
             .replace("{opened}", String.valueOf(ev.openedCount()))
             .replace("{total}", String.valueOf(ev.slotCount()))
@@ -363,6 +364,25 @@ public class EventsPlugin extends PluginBase implements Listener {
       return out;
    }
 
+   private static String defStatus(String k) {
+      switch (k) {
+         case "countdown":
+            return "§eскоро откроется";
+         case "open":
+            return "§aоткрыт";
+         case "raid":
+            return "§cнужен ключ §7{opened}/{total}";
+         case "raid-closing":
+            return "§6скоро исчезнет";
+         case "blocks":
+            return "§f{left}§7/§f{total}";
+         default:
+            return "";
+      }
+   }
+
+   private int hudFrame = 0;
+
    /** Раз в секунду собирает табло для каждого игрока. */
    private void hudTick() {
       java.util.Collection<Player> online = this.getServer().getOnlinePlayers().values();
@@ -370,8 +390,11 @@ public class EventsPlugin extends PluginBase implements Listener {
          this.hud.hideAllExcept(java.util.Collections.<Player>emptyList());
          return;
       }
+      // пак рисует две плашки (название, координаты) - блок всегда один, ближайший ивент
+      int max = 1;
       boolean worldOnly = "world".equalsIgnoreCase(this.getConfig().getString("hud.audience", "all"));
 
+      this.hudFrame++;
       List<ActiveEvent> evs = new ArrayList<>();
       java.util.Map<ActiveEvent, String[]> lines = new java.util.HashMap<>();
       for (ActiveEvent ev : new ArrayList<>(this.active.values())) {
@@ -386,8 +409,13 @@ public class EventsPlugin extends PluginBase implements Listener {
          if (!p.isOnline()) {
             continue;
          }
-         // блок всегда один: Распад, иначе ближайший ивент
-         String[] block = this.decay == null ? null : hudBlock(this.decay.hudFor(p));
+         List<String> out = new ArrayList<>();
+         int n = 0;
+         String[] dl = this.decay == null ? null : this.decay.hudFor(p);
+         if (dl != null) {
+            this.addHud(out, dl);
+            n++;
+         }
          List<ActiveEvent> mine = new ArrayList<>();
          for (ActiveEvent ev : evs) {
             if (!worldOnly || ev.level == p.getLevel()) {
@@ -396,41 +424,83 @@ public class EventsPlugin extends PluginBase implements Listener {
          }
          mine.sort((a, b) -> Double.compare(this.hudDist(p, a), this.hudDist(p, b)));
          for (ActiveEvent ev : mine) {
-            if (block != null) {
+            if (n >= max) {
                break;
             }
-            block = hudBlock(lines.get(ev));
+            this.addHud(out, lines.get(ev));
+            n++;
          }
-         if (block == null) {
+         if (out.isEmpty()) {
             this.hud.hide(p);
          } else {
-            this.hud.show(p, block[0], block[1]);
+            this.hud.show(p, String.join("\n", out));
             shown.add(p);
          }
       }
       this.hud.hideAllExcept(shown);
    }
 
-   /** {название, координаты} в стиле NeverTime или null, если показывать нечего. */
-   private static String[] hudBlock(String[] l) {
-      if (l == null || l[0].isEmpty() && l[1].isEmpty()) {
-         return null;
-      }
-      return new String[]{hudTitle(l[0]), hudCoords(l[1])};
+   /** Палитры для переливающегося заголовка (в т.ч. цвета Bedrock: §u аметист, §p золото, §s алмаз, §q изумруд, §m редстоун). */
+   private static final Map<String, String[]> PALETTES = new HashMap<>();
+
+   static {
+      PALETTES.put("purple", new String[]{"§5", "§u", "§d", "§f", "§d", "§u"});
+      PALETTES.put("gold", new String[]{"§6", "§p", "§g", "§e", "§g", "§p"});
+      PALETTES.put("aqua", new String[]{"§3", "§s", "§b", "§f", "§b", "§s"});
+      PALETTES.put("red", new String[]{"§4", "§m", "§c", "§6", "§c", "§m"});
+      PALETTES.put("green", new String[]{"§2", "§q", "§a", "§f", "§a", "§q"});
    }
 
-   /** Без цветов в названии: само название фиолетовое, «(редкость)» в конце оранжевая. Свои цвета не трогаем. */
-   private static String hudTitle(String title) {
-      String t = title.replace("§l", "").trim();
-      if (t.isEmpty() || t.contains("§")) {
-         return t;
+   /** Заголовок с градиентом по буквам (как «NEVERTIME»), с переливом раз в секунду. */
+   private String gradientTitle(String title) {
+      cn.nukkit.utils.Config c = this.getConfig();
+      String plain = title.replaceAll("§[0-9a-zA-Z]", "").trim();
+      if (plain.isEmpty() || !c.getBoolean("hud.title-gradient", true)) {
+         return title;
       }
-      return "§5" + t.replaceFirst("\\(([^()]*)\\)$", "§7(§6$1§7)");
+      if (c.getBoolean("hud.title-upper", true)) {
+         plain = plain.toUpperCase();
+      }
+      String[] pal = PALETTES.getOrDefault(c.getString("hud.title-palette", "purple").toLowerCase(), PALETTES.get("purple"));
+      int shift = c.getBoolean("hud.title-animate", true) ? this.hudFrame : 0;
+      StringBuilder sb = new StringBuilder();
+      int i = 0;
+      for (int cp : plain.codePoints().toArray()) {
+         if (cp == ' ') {
+            sb.append(' ');
+            continue;
+         }
+         sb.append(pal[Math.floorMod(i - shift, pal.length)]).append("§l").appendCodePoint(cp);
+         i++;
+      }
+      return sb.toString();
    }
 
-   /** Старый вид «X: 1 Y: 2 Z: 3» из прежних конфигов превращается в «1, 3»; прочий текст остаётся как есть. */
-   private static String hudCoords(String line) {
-      return line.replaceFirst("^(?:§.)*(?:X: )?(?:§.)*(-?\\d+),?\\s+(?:§.)*(?:Y: )?(?:§.)*-?\\d+,?\\s+(?:§.)*(?:Z: )?(?:§.)*(-?\\d+)", "§6$1, $2").trim();
+   /**
+    * Блок табло в стиле «NeverTime»: одна тёмная панель (рисует пак RuppimHud),
+    * сверху переливающееся название, ниже строки «подпись: значение».
+    * hud.style: classic - старый вид (две строки: название и координаты).
+    */
+   private void addHud(List<String> out, String[] l) {
+      if (l[0].isEmpty() && l[1].isEmpty()) {
+         return;
+      }
+      if (!"classic".equalsIgnoreCase(this.getConfig().getString("hud.style", "panel"))) {
+         // как на NeverTime: название и под ним координаты X, Z, без подписей
+         String title = l[0].replace("§l", "").trim();
+         if (!title.isEmpty() && !title.contains("§")) {
+            title = "§5" + title.replaceFirst("\\(([^()]*)\\)$", "§7(§6$1§7)");
+         }
+         String coords = l[1].replaceFirst("^(?:§.)*(?:X: )?(?:§.)*(-?\\d+),?\\s+(?:§.)*(?:Y: )?(?:§.)*-?\\d+,?\\s+(?:§.)*(?:Z: )?(?:§.)*(-?\\d+)", "§6$1, $2").trim();
+         out.add(title);
+         out.add(Hud.center(coords));
+         return;
+      }
+      // пробел по краям - отступ текста от края плашки (плашка по ширине текста)
+      out.add(" " + (l[0].isEmpty() ? " " : l[0]) + " ");
+      // старый серый вид координат («§7x y z») превращаем в белый «X: x  Y: y  Z: z»
+      String c = l[1].replaceFirst("^§7(-?\\d+) (-?\\d+) (-?\\d+)$", "§fX: $1  Y: $2  Z: $3");
+      out.add("§r " + (c.isEmpty() ? " " : c) + " ");
    }
 
    private double hudDist(Player p, ActiveEvent ev) {

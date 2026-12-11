@@ -6,6 +6,10 @@
       "100%",
       "100%"
     ],
+    "offset": [
+      0,
+      0
+    ],
     "propagate_alpha": true,
     "alpha": "@hud.anim_actionbar_text_alpha_out",
     "controls": [
@@ -31,6 +35,7 @@
               "title_bg": {
                 "type": "image",
                 "texture": "textures/ui/ruppim_hud_panel",
+                "keep_ratio": false,
                 "alpha": 0.45,
                 "anchor_from": "top_right",
                 "anchor_to": "top_right",
@@ -49,6 +54,7 @@
               "coords_bg": {
                 "type": "image",
                 "texture": "textures/ui/ruppim_hud_panel",
+                "keep_ratio": false,
                 "alpha": 0.45,
                 "anchor_from": "bottom_right",
                 "anchor_to": "bottom_right",
