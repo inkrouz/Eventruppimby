@@ -25,7 +25,7 @@
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
-            14,
+            15,
             4
           ],
           "alpha": "@hud.anim_actionbar_text_alpha_out",
@@ -79,7 +79,7 @@
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
-            -6,
+            -1,
             21
           ],
           "alpha": "@hud.anim_item_name_text_alpha_out",
