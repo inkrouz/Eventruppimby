@@ -19,13 +19,13 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            "100%c + 12px",
-            "100%c + 6px"
+            "100%c + 6px",
+            "100%c + 4px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
-            9,
+            14,
             4
           ],
           "alpha": "@hud.anim_actionbar_text_alpha_out",
@@ -73,14 +73,14 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            "100%cm + 12px",
-            "100%cm + 6px"
+            "100%cm + 10px",
+            "100%cm + 4px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
-            0,
-            23
+            -6,
+            21
           ],
           "alpha": "@hud.anim_item_name_text_alpha_out",
           "bindings": [
