@@ -83,7 +83,7 @@ public class Structure {
    }
 
    /** снимок области: читает блоки напрямую из чанков (в разы быстрее, чем Level.getBlockIdAt) */
-   static Structure capture(Level lv, int x1, int y1, int z1, int x2, int y2, int z2, BitSet mask, int maxSolid) {
+   static Structure capture(Level lv, int x1, int y1, int z1, int x2, int y2, int z2, BitSet mask) {
       Structure s = new Structure();
       s.world = lv.getName();
       s.ox = x1;
@@ -119,8 +119,8 @@ public class Structure {
                         id = lv.getBlockIdAt(x, y, z);
                         meta = lv.getBlockDataAt(x, y, z);
                      }
-                     if (id != 0 && ++s.solidCount > maxSolid && maxSolid > 0) {
-                        return null;
+                     if (id != 0) {
+                        s.solidCount++;
                      }
                      arr[i] = pack(id, meta);
                   }
@@ -133,7 +133,88 @@ public class Structure {
    }
 
    static Structure captureBackup(Level lv, int x, int y, int z, Structure template) {
-      return capture(lv, x, y, z, x + template.sx - 1, y + template.sy - 1, z + template.sz - 1, template.mask, 0);
+      return capture(lv, x, y, z, x + template.sx - 1, y + template.sy - 1, z + template.sz - 1, template.mask);
+   }
+
+   private int indexAt(int x, int y, int z) {
+      return ((y - this.oy) * this.sx + (x - this.ox)) * this.sz + (z - this.oz);
+   }
+
+   /** Воздух, связанный с точкой входа, и один слой прилегающего рельефа. */
+   boolean addCave(BitSet result, int[] b, int[] preferred) {
+      int seed = -1;
+      if (preferred[0] >= b[0] && preferred[0] <= b[3] && preferred[1] >= b[1] && preferred[1] <= b[4]
+         && preferred[2] >= b[2] && preferred[2] <= b[5]) {
+         int i = this.indexAt(preferred[0], preferred[1], preferred[2]);
+         if (this.id(i) == 0) {
+            seed = i;
+         }
+      }
+      if (seed < 0) {
+         // Если игрок снаружи — ищем ближайший воздух под потолком, не открытое небо.
+         long best = Long.MAX_VALUE;
+         for (int x = b[0]; x <= b[3]; x++) {
+            for (int z = b[2]; z <= b[5]; z++) {
+               boolean roof = false;
+               for (int y = b[4]; y >= b[1]; y--) {
+                  int i = this.indexAt(x, y, z);
+                  if (this.id(i) != 0) {
+                     roof = true;
+                  } else if (roof) {
+                     long distance = Math.abs((long)x - preferred[0]) + Math.abs((long)y - preferred[1])
+                        + Math.abs((long)z - preferred[2]);
+                     if (distance < best) {
+                        seed = i;
+                        best = distance;
+                     }
+                  }
+               }
+            }
+         }
+      }
+      if (seed < 0) {
+         return false;
+      }
+
+      BitSet visited = new BitSet(this.count());
+      java.util.ArrayDeque<Integer> queue = new java.util.ArrayDeque<>();
+      int[] dx = {-1, 1, 0, 0, 0, 0};
+      int[] dy = {0, 0, -1, 1, 0, 0};
+      int[] dz = {0, 0, 0, 0, -1, 1};
+      queue.add(seed);
+      visited.set(seed);
+      result.set(seed);
+      while (!queue.isEmpty()) {
+         int i = queue.remove();
+         int x = this.ox + this.rx(i), y = this.oy + this.ry(i), z = this.oz + this.rz(i);
+         for (int k = 0; k < 6; k++) {
+            int nx = x + dx[k], ny = y + dy[k], nz = z + dz[k];
+            if (nx < b[0] || nx > b[3] || ny < b[1] || ny > b[4] || nz < b[2] || nz > b[5]) {
+               continue;
+            }
+            int next = this.indexAt(nx, ny, nz);
+            if (!visited.get(next)) {
+               visited.set(next);
+               result.set(next);
+               if (this.id(next) == 0) {
+                  queue.add(next);
+               }
+            }
+         }
+      }
+      return true;
+   }
+
+   void applyMask(BitSet mask) {
+      this.mask = mask;
+      this.solidCount = 0;
+      for (int i = 0; i < this.count(); i++) {
+         if (!mask.get(i)) {
+            this.data[i] = 0;
+         } else if (this.id(i) != 0) {
+            this.solidCount++;
+         }
+      }
    }
 
    private void put(Level lv, int ox, int oy, int oz, int i) {

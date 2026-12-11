@@ -45,7 +45,6 @@ import java.util.regex.Pattern;
 
 public class EventsPlugin extends PluginBase implements Listener {
    static final String P = "§6[Event] §f";
-   static final int MAX_STRUCTURE_BLOCKS = 300_000;
    static final String WAND_NAME = "§6Event Wand";
    public final Map<String, ActiveEvent> active = new HashMap<>();
    public final Map<String, EventData> events = new LinkedHashMap<>();
@@ -1133,15 +1132,17 @@ public class EventsPlugin extends PluginBase implements Listener {
       return pos == null ? "-" : pos[0] + " " + pos[1] + " " + pos[2];
    }
 
-   public String addSelectionPart(Player p) {
+   public String addSelectionPart(Player p, boolean cave) {
       Sel s = this.sels.get(p.getName());
       if (s == null || s.a == null || s.b == null || !p.getLevel().getName().equals(s.world)) {
          return "§cОтметь обе точки части в текущем мире";
       }
-      s.parts.add(s.box());
+      int[] seed = cave ? new int[]{p.getFloorX(), p.getFloorY(), p.getFloorZ()} : null;
+      s.parts.add(new SelectionPart(s.box(), seed));
       s.a = null;
       s.b = null;
-      return "§aЧасть добавлена, всего: " + s.parts.size() + ". Отметь следующую или сохрани структуру.";
+      return cave ? "§aЗона пещеры добавлена. Сохрани структуру — контур определится автоматически."
+         : "§aПрямоугольная часть добавлена, всего: " + s.parts.size() + ".";
    }
 
    public void clearSelection(Player p) {
@@ -1180,12 +1181,15 @@ public class EventsPlugin extends PluginBase implements Listener {
          return "§cСначала останови ивент, потом сохрани новое выделение";
       }
 
-      List<int[]> parts = new ArrayList<>(sel.parts);
+      List<SelectionPart> parts = new ArrayList<>(sel.parts);
       if (sel.a != null) {
-         parts.add(sel.box());
+         parts.add(new SelectionPart(sel.box(), null));
       }
-      int[] bounds = parts.get(0).clone();
-      for (int[] b : parts) {
+      boolean hasCave = parts.stream().anyMatch(part -> part.seed() != null);
+      boolean masked = hasCave || parts.size() > 1;
+      int[] bounds = parts.get(0).box().clone();
+      for (SelectionPart part : parts) {
+         int[] b = part.box();
          for (int i = 0; i < 3; i++) {
             bounds[i] = Math.min(bounds[i], b[i]);
             bounds[i + 3] = Math.max(bounds[i + 3], b[i + 3]);
@@ -1194,20 +1198,23 @@ public class EventsPlugin extends PluginBase implements Listener {
       int x1 = bounds[0], y1 = bounds[1], z1 = bounds[2];
       int x2 = bounds[3], y2 = bounds[4], z2 = bounds[5];
       long sx = (long)x2 - x1 + 1, sy = (long)y2 - y1 + 1, sz = (long)z2 - z1 + 1;
-      if (sx * sy > Integer.MAX_VALUE / sz) {
+      if (sx > Integer.MAX_VALUE / sy / sz) {
          return "§cГабариты снимка слишком велики. Уменьши выделение или сблизь его части.";
       }
       int vol = (int)(sx * sy * sz);
       Runtime rt = Runtime.getRuntime();
       long freeMem = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory());
-      if (vol * 8L + (parts.size() > 1 ? (vol + 7L) / 8 : 0) > freeMem / 2) {
+      if (vol * (hasCave ? 10L : 8L) + (masked ? (vol + 7L) / 8 : 0) > freeMem / 2) {
          return "§cСерверу не хватит памяти на снимок с такими габаритами.";
       }
 
-      BitSet mask = null;
-      if (parts.size() > 1) {
-         mask = new BitSet(vol);
-         for (int[] b : parts) {
+      BitSet mask = masked ? new BitSet(vol) : null;
+      if (masked) {
+         for (SelectionPart part : parts) {
+            if (part.seed() != null) {
+               continue;
+            }
+            int[] b = part.box();
             for (int y = b[1]; y <= b[4]; y++) {
                for (int x = b[0]; x <= b[3]; x++) {
                   int start = ((y - y1) * (int)sx + (x - x1)) * (int)sz;
@@ -1216,9 +1223,14 @@ public class EventsPlugin extends PluginBase implements Listener {
             }
          }
       }
-      Structure st = Structure.capture(p.getLevel(), x1, y1, z1, x2, y2, z2, mask, MAX_STRUCTURE_BLOCKS);
-      if (st == null) {
-         return "§cВ выделении больше " + MAX_STRUCTURE_BLOCKS + " блоков без воздуха.";
+      Structure st = Structure.capture(p.getLevel(), x1, y1, z1, x2, y2, z2, hasCave ? null : mask);
+      if (hasCave) {
+         for (SelectionPart part : parts) {
+            if (part.seed() != null && !st.addCave(mask, part.box(), part.seed())) {
+               return "§cНе нашёл пещеру. Очисти выделение, отметь две точки и введи /event seladd, стоя внутри пещеры.";
+            }
+         }
+         st.applyMask(mask);
       }
       try {
          st.save(this.structFile(d.name));
@@ -1598,7 +1610,11 @@ public class EventsPlugin extends PluginBase implements Listener {
                   if (p == null) {
                      s.sendMessage("Только в игре");
                   } else if (var6.equals("seladd")) {
-                     s.sendMessage(P + this.addSelectionPart(p));
+                     if (a.length == 1 || (a.length == 2 && "box".equalsIgnoreCase(a[1]))) {
+                        s.sendMessage(P + this.addSelectionPart(p, a.length == 1));
+                     } else {
+                        s.sendMessage(P + "§c/event seladd [box] — пещера или прямоугольная часть");
+                     }
                   } else {
                      this.clearSelection(p);
                      s.sendMessage(P + "Выделение очищено");
@@ -1777,7 +1793,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                   return true;
                default:
                   s.sendMessage(
-                     "§6[Event] §f/event - меню, /event pos1, /event pos2, /event seladd|selclear, /event save <имя>, /event holo <имя> [reset], /event start|stop <имя> [время], /event key <имя> [кол-во], /event where, /event tp [имя], /event regen <имя>, /event list, /event wand, /event clean [радиус], /event reload"
+                     "§6[Event] §f/event - меню, /event pos1, /event pos2, /event seladd [box], /event selclear, /event save <имя>, /event holo <имя> [reset], /event start|stop <имя> [время], /event key <имя> [кол-во], /event where, /event tp [имя], /event regen <имя>, /event list, /event wand, /event clean [радиус], /event reload"
                   );
                   return true;
             }
@@ -1822,11 +1838,13 @@ public class EventsPlugin extends PluginBase implements Listener {
       }
    }
 
+   private record SelectionPart(int[] box, int[] seed) {}
+
    static class Sel {
       String world;
       int[] a;
       int[] b;
-      final List<int[]> parts = new ArrayList<>();
+      final List<SelectionPart> parts = new ArrayList<>();
 
       int[] box() {
          int[] result = new int[6];

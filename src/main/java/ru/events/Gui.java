@@ -1155,7 +1155,7 @@ public class Gui {
    }
 
    private void structure(Player p, EventData d) {
-      String info = "Выдели территорию топором (ЛКМ — точка 1, ПКМ — точка 2). Для неровной формы добавляй части по очереди. Лимит: 300 000 блоков без воздуха; воздух внутри сохраняется. У вечных сундука и блока структура не используется, у «Вечной структуры» это и есть восстанавливаемая область.\n§7Выделение: §f"
+      String info = "Выдели территорию топором (ЛКМ — точка 1, ПКМ — точка 2). Для неровной пещеры выдели одну зону и нажми «Выделить пещеру по контуру». Воздух внутри сохраняется. У вечных сундука и блока структура не используется, у «Вечной структуры» это и есть восстанавливаемая область.\n§7Выделение: §f"
          + this.pl.selStatus(p)
          + "\n§7Сейчас: §f"
          + (d.hasStructure ? "есть (контейнеров: " + d.points.size() + ")" : "нет")
@@ -1165,7 +1165,7 @@ public class Gui {
          p,
          "Структура: " + d.name,
          info,
-         Arrays.asList("§2Сохранить из выделения", "Выдать топор", "Перенести ивент на мою позицию", "§cУбрать структуру", "Добавить часть выделения", "Очистить выделение", "Назад"),
+         Arrays.asList("§2Сохранить из выделения", "Выдать топор", "Перенести ивент на мою позицию", "§cУбрать структуру", "Выделить пещеру по контуру", "Очистить выделение", "Добавить прямоугольную часть", "Назад"),
          i -> {
             switch (i) {
                case 0:
@@ -1199,11 +1199,15 @@ public class Gui {
                   this.structure(p, d);
                   break;
                case 4:
-                  p.sendMessage(EventsPlugin.P + this.pl.addSelectionPart(p));
+                  p.sendMessage(EventsPlugin.P + this.pl.addSelectionPart(p, true));
                   this.structure(p, d);
                   break;
                case 5:
                   this.pl.clearSelection(p);
+                  this.structure(p, d);
+                  break;
+               case 6:
+                  p.sendMessage(EventsPlugin.P + this.pl.addSelectionPart(p, false));
                   this.structure(p, d);
                   break;
                default:
