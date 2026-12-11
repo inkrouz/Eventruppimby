@@ -7,8 +7,8 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Мини-табло в правом верхнем углу. Название и координаты уходят игроку одним tip'ом с меткой TAG:
- * ресурспак RuppimHud рисует его полупрозрачной плашкой в углу, остальные tip'ы - как обычно.
+ * Мини-табло в правом верхнем углу: название (actionbar) и координаты (tip) с меткой TAG,
+ * ресурспак RuppimHud рисует их двумя отдельными полупрозрачными плашками; сообщения без метки - как обычно.
  * Чтобы убрать табло, достаточно перестать его слать.
  */
 public final class Hud {
@@ -35,23 +35,20 @@ public final class Hud {
 
    /**
     * показать/обновить табло; text - «название\nкоординаты».
-    * Всё уходит одним tip'ом: пак RuppimHud рисует его одной плашкой в правом верхнем углу,
-    * строки по центру. Actionbar не трогаем - обычные сообщения плагинов остаются внизу.
+    * Название - actionbar'ом, координаты - tip'ом, обе с меткой TAG: пак RuppimHud рисует их
+    * двумя отдельными плашками в правом верхнем углу (название сверху, координаты под ним).
     */
    public void show(Player p, String text) {
-      StringBuilder sb = new StringBuilder();
-      for (String line : text.split("\n")) {
-         String t = trim(line);
-         if (t.isEmpty()) {
-            continue;
-         }
-         if (sb.length() > 0) {
-            sb.append('\n');
-         }
-         sb.append("§r").append(t);
+      String[] part = text.split("\n", 2);
+      String title = trim(part[0]);
+      if (!title.isEmpty()) {
+         p.sendActionBar(TAG + title);
       }
-      if (sb.length() > 0) {
-         p.sendTip(TAG + sb);
+      if (part.length > 1) {
+         String coords = trim(part[1].replace('\n', ' '));
+         if (!coords.isEmpty()) {
+            p.sendTip(TAG + coords);
+         }
       }
       this.shown.add(p.getUniqueId());
    }
