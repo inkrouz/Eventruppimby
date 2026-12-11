@@ -720,7 +720,7 @@ public final class Decay implements Listener {
                p.sendTitle(m(first ? "sent-top-title" : "sent-exit-title"), m(first ? "sent-top-sub" : "sent-exit-sub"));
             } else if (now - portalMsg.getOrDefault(p.getUniqueId(), 0L) >= 2500) {
                portalMsg.put(p.getUniqueId(), now);
-               p.sendTip(m(first ? "no-event" : "exit-closed"));
+               pl.hint(p, m(first ? "no-event" : "exit-closed"));
             }
          }
       }
@@ -1046,7 +1046,7 @@ public final class Decay implements Listener {
          e.setDrops(new Item[0]);
          if (killer == null) return;
          long coins = ci("mob-coins");
-         if (Eco.add(pl, killer.getUniqueId(), killer.getName(), don, coins, "decay mob")) killer.sendTip(m("mob-coins", "n", coins));
+         if (Eco.add(pl, killer.getUniqueId(), killer.getName(), don, coins, "decay mob")) pl.hint(killer, m("mob-coins", "n", coins));
          drop(en, "mob-loot", ci("mob-item-chance"));
       } else if (running && en == boss && !bossDead) {
          e.setDrops(new Item[0]);
@@ -1090,7 +1090,7 @@ public final class Decay implements Listener {
       int split = ci("split-y");
       if (a != null && v.getLevel() == a && (v.y >= split || d.y >= split)) {
          e.setCancelled();
-         d.sendTip(m("pvp-off"));
+         pl.hint(d, m("pvp-off"));
       }
    }
 

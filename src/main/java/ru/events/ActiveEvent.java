@@ -518,7 +518,7 @@ public class ActiveEvent {
       } else {
          Item hand = p.getInventory().getItemInHand();
          if (!this.plugin.isKey(hand, this.d)) {
-            p.sendTip(this.cfgd("messages.raid-need-key", "§cНужен секретный ключ (возьми его в руку)"));
+            this.plugin.hint(p, this.cfgd("messages.raid-need-key", "§cНужен секретный ключ (возьми его в руку)"));
             return false;
          } else {
             if (this.d.keyConsume) {
@@ -527,7 +527,7 @@ public class ActiveEvent {
             }
 
             s.done = true;
-            p.sendTip(this.cfgd("messages.raid-opened", "§aЗамок открыт!"));
+            this.plugin.hint(p, this.cfgd("messages.raid-opened", "§aЗамок открыт!"));
             return true;
          }
       }
@@ -535,7 +535,7 @@ public class ActiveEvent {
 
    public void openEnder(Player p, ActiveEvent.Slot s) {
       if (s.done) {
-         p.sendTip(this.cfgd("messages.raid-empty", "§7Уже открыто"));
+         this.plugin.hint(p, this.cfgd("messages.raid-empty", "§7Уже открыто"));
       } else if (this.tryOpen(p, s)) {
          Vector3 drop = new Vector3((double)s.x + 0.5, (double)s.y + 1.0, (double)s.z + 0.5);
 
@@ -669,7 +669,7 @@ public class ActiveEvent {
             s.lastHit.put(p.getName(), now);
             s.hits--;
             if (s.hits > 0) {
-               p.sendTip(this.cfgd("messages.block-hit", "§7Осталось ударов: §e{hits}").replace("{hits}", String.valueOf(s.hits)));
+               this.plugin.hint(p, this.cfgd("messages.block-hit", "§7Осталось ударов: §e{hits}").replace("{hits}", String.valueOf(s.hits)));
                this.updateBlockHolo(s, now);
             } else {
                s.broken = true;
@@ -682,7 +682,7 @@ public class ActiveEvent {
                   this.level.dropItem(drop, it);
                }
 
-               p.sendTip(this.cfgd("messages.block-reward", "§aТы добыл ресурсы!"));
+               this.plugin.hint(p, this.cfgd("messages.block-reward", "§aТы добыл ресурсы!"));
                this.laterBlockHolo(s);
             }
          }

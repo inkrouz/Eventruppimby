@@ -108,7 +108,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                EventsPlugin.this.getLogger().warning("HUD: " + ex);
             }
          }
-      }, 20);
+      }, 10);
 
       for (EventData d : this.events.values()) {
          if (d.raid && !d.eternal && d.running) {
@@ -486,14 +486,11 @@ public class EventsPlugin extends PluginBase implements Listener {
          return;
       }
       if (!"classic".equalsIgnoreCase(this.getConfig().getString("hud.style", "panel"))) {
-         // как на NeverTime: название и под ним координаты X, Z, без подписей
-         String title = l[0].replace("§l", "").trim();
-         if (!title.isEmpty() && !title.contains("§")) {
-            title = "§5" + title.replaceFirst("\\(([^()]*)\\)$", "§7(§6$1§7)");
-         }
+         // как на NeverTime: фиолетовое название («(редкость)» оранжевая) и золотые X, Z
+         String title = "§5" + l[0].replaceAll("§.", "").trim().replaceFirst("\\(([^()]*)\\)$", "§f(§6$1§f)");
          String coords = l[1].replaceFirst("^(?:§.)*(?:X: )?(?:§.)*(-?\\d+),?\\s+(?:§.)*(?:Y: )?(?:§.)*-?\\d+,?\\s+(?:§.)*(?:Z: )?(?:§.)*(-?\\d+)", "§6$1, $2").trim();
          out.add(title);
-         out.add(Hud.center(coords));
+         out.add(coords);
          return;
       }
       // пробел по краям - отступ текста от края плашки (плашка по ширине текста)
@@ -934,8 +931,19 @@ public class EventsPlugin extends PluginBase implements Listener {
       return false;
    }
 
+   private final Map<java.util.UUID, Long> hintAt = new HashMap<>();
+
+   /** короткое сообщение игроку в чат, не чаще раза в 1.5 секунды */
+   void hint(Player p, String text) {
+      long now = System.currentTimeMillis();
+      if (now - this.hintAt.getOrDefault(p.getUniqueId(), 0L) >= 1500L) {
+         this.hintAt.put(p.getUniqueId(), now);
+         p.sendMessage(text);
+      }
+   }
+
    private void denied(Player p) {
-      p.sendTip(this.getConfig().getString("messages.protected", "§cЭту область защищает ивент"));
+      this.hint(p, this.getConfig().getString("messages.protected", "§cЭту область защищает ивент"));
    }
 
    public String clean(Player p, int radius) {

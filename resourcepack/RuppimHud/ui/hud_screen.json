@@ -1,77 +1,29 @@
 {
   "namespace": "hud",
   "hud_actionbar_text": {
-    "type": "panel",
-    "size": [
-      "100%",
-      "100%"
-    ],
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
     "offset": [
-      0,
-      0
+      -3,
+      4
     ],
-    "propagate_alpha": true,
-    "alpha": "@hud.anim_actionbar_text_alpha_out",
-    "controls": [
-      {
-        "evhud_label": {
-          "type": "label",
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            -5,
-            5
-          ],
-          "color": "$tool_tip_text",
-          "layer": 31,
-          "text": "$actionbar_text",
-          "text_alignment": "right",
-          "line_padding": 7,
-          "font_scale_factor": 1.0,
-          "shadow": true,
-          "localize": false,
-          "controls": [
-            {
-              "title_bg": {
-                "type": "image",
-                "texture": "textures/ui/ruppim_hud_panel",
-                "keep_ratio": false,
-                "alpha": 0.45,
-                "anchor_from": "top_right",
-                "anchor_to": "top_right",
-                "offset": [
-                  2,
-                  -2
-                ],
-                "size": [
-                  "100% + 4px",
-                  13
-                ],
-                "layer": -1
-              }
-            },
-            {
-              "coords_bg": {
-                "type": "image",
-                "texture": "textures/ui/ruppim_hud_panel",
-                "keep_ratio": false,
-                "alpha": 0.45,
-                "anchor_from": "bottom_right",
-                "anchor_to": "bottom_right",
-                "offset": [
-                  2,
-                  1
-                ],
-                "size": [
-                  64,
-                  13
-                ],
-                "layer": -1
-              }
-            }
-          ]
-        }
-      }
-    ]
+    "size": [
+      "100%c + 4px",
+      "100%c + 3px"
+    ],
+    "$actionbar_text_background_alpha": 0.5
+  },
+  "hud_tip_text": {
+    "anchor_from": "top_right",
+    "anchor_to": "top_right",
+    "offset": [
+      -3,
+      21
+    ],
+    "size": [
+      "100%c + 4px",
+      "100%c + 3px"
+    ],
+    "$item_text_background_alpha": 0.5
   }
 }
