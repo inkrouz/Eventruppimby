@@ -354,6 +354,14 @@ public class EventsPlugin extends PluginBase implements Listener {
       String l2 = c.exists(own + "line2") ? c.getString(own + "line2", "") : c.getString(sp + "line2", "§7{x} {y} {z}");
       String st = c.exists(ep + "status." + stateKey) ? c.getString(ep + "status." + stateKey, "") : c.getString("hud.status." + stateKey, defStatus(stateKey));
       String[] out = new String[]{l1, l2, st};
+      // стандартный цвет названия (его плагин ставит сам при создании) не считается «своим»
+      String raw = ev.d.title;
+      boolean standard = !raw.contains("§") || raw.matches("§l§[d6b][^§]*");
+      if (standard) {
+         String plain = raw.replaceAll("§.", "");
+         String line = this.fill(out[0].replace("{title}", plain), ev, time).trim();
+         out[0] = line.isEmpty() || line.contains("§") || line.contains("&") ? line : this.paint(line, this.titleColor(ev));
+      }
       for (int i = 0; i < 3; i++) {
          out[i] = hudColor(this.fill(out[i], ev, time))
             .replace("{opened}", String.valueOf(ev.openedCount()))
@@ -382,6 +390,45 @@ public class EventsPlugin extends PluginBase implements Listener {
    }
 
    private int hudFrame = 0;
+
+   /** Цвета, из которых плагин сам выбирает цвет названия для каждого ивента. */
+   private static final String[] AUTO_COLORS = {"&5", "&c", "&b", "&a", "&d", "&9", "&e", "&3", "&4", "&2"};
+   private cn.nukkit.utils.Config hudColors;
+
+   private String paint(String title, String color) {
+      String rarity = hudColor(this.getConfig().getString("hud.rarity-color", "&6"));
+      return hudColor(color) + title.replaceFirst("\\(([^()]*)\\)$", "§f(" + rarity + "$1§f)");
+   }
+
+   /**
+    * Цвет названия ивента: из hud.events.<имя>.title-color, затем общий hud.title-color.
+    * При «auto» новый ивент получает самый редко занятый цвет, выбор запоминается в hud_colors.yml.
+    */
+   private String titleColor(ActiveEvent ev) {
+      String color = this.getConfig().getString("hud.events." + ev.d.name + ".title-color",
+         this.getConfig().getString("hud.title-color", "auto"));
+      if (!"auto".equalsIgnoreCase(color)) {
+         return color;
+      }
+      if (this.hudColors == null) {
+         this.hudColors = new cn.nukkit.utils.Config(new File(this.getDataFolder(), "hud_colors.yml"), cn.nukkit.utils.Config.YAML);
+      }
+      String key = ev.d.name.replace('.', '_');
+      String saved = this.hudColors.getString(key, "");
+      if (!saved.isEmpty()) {
+         return saved;
+      }
+      java.util.Collection<Object> used = this.hudColors.getAll().values();
+      String best = AUTO_COLORS[0];
+      for (String c : AUTO_COLORS) {
+         if (java.util.Collections.frequency(used, c) < java.util.Collections.frequency(used, best)) {
+            best = c;
+         }
+      }
+      this.hudColors.set(key, best);
+      this.hudColors.save();
+      return best;
+   }
 
    /** Раз в секунду собирает табло для каждого игрока. */
    private void hudTick() {
@@ -489,9 +536,8 @@ public class EventsPlugin extends PluginBase implements Listener {
          // название и координаты X, Z; цвета берутся из config.yml, свои цвета в тексте не трогаются
          String title = l[0].trim();
          if (!title.isEmpty() && !title.contains("§")) {
-            String rarity = hudColor(this.getConfig().getString("hud.rarity-color", "&6"));
-            title = hudColor(this.getConfig().getString("hud.title-color", "&5"))
-               + title.replaceFirst("\\(([^()]*)\\)$", "§f(" + rarity + "$1§f)");
+            String color = this.getConfig().getString("hud.title-color", "auto");
+            title = this.paint(title, "auto".equalsIgnoreCase(color) ? "&5" : color);
          }
          // старый вид «X: 1 Y: 2 Z: 3» превращается в «1, 3», любая другая строка line2 выводится как написана
          String coords = l[1].replaceFirst("^(?:§.)*X: (?:§.)*(-?\\d+)\\s+(?:§.)*Y: (?:§.)*-?\\d+\\s+(?:§.)*Z: (?:§.)*(-?\\d+)",
