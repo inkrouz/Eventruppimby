@@ -2,37 +2,85 @@
   "namespace": "hud",
   "hud_actionbar_text": {
     "type": "panel",
-    "size": ["100%", "100%"],
-    "offset": [0, 0],
-    "$evhud_x": -44,
-    "$evhud_y": 12,
-    "$evhud_scale": 1.15,
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "$evhud_head": "('%.200s' * $actionbar_text)",
+    "$evhud_title": "($evhud_head - '\t')",
+    "$evhud_coords": "($actionbar_text - $evhud_head)",
     "controls": [
       {
-        "evhud_label": {
+        "evhud_title": {
           "type": "label",
           "anchor_from": "top_right",
           "anchor_to": "top_right",
-          "offset": ["$evhud_x", "$evhud_y"],
-          "max_size": ["55%", "100%"],
+          "offset": [
+            -5,
+            5
+          ],
           "color": "$tool_tip_text",
           "layer": 31,
-          "text": "$actionbar_text",
-          "text_alignment": "left",
-          "font_scale_factor": "$evhud_scale",
+          "text": "$evhud_title",
+          "font_scale_factor": 1.0,
           "shadow": true,
           "localize": false,
+          "visible": "(not ($evhud_title = ''))",
           "controls": [
             {
-              "evhud_panel": {
+              "title_bg": {
                 "type": "image",
                 "texture": "textures/ui/ruppim_hud_panel",
-                "nineslice_size": 3,
+                "alpha": 0.45,
                 "anchor_from": "center",
                 "anchor_to": "center",
-                "offset": [0, -1],
-                "size": ["100% + 8px", "100% + 8px"],
-                "layer": 30
+                "offset": [
+                  0,
+                  -1
+                ],
+                "size": [
+                  "100% + 4px",
+                  "100% + 3px"
+                ],
+                "layer": -1
+              }
+            }
+          ]
+        }
+      },
+      {
+        "evhud_coords": {
+          "type": "label",
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -5,
+            22
+          ],
+          "color": "$tool_tip_text",
+          "layer": 31,
+          "text": "$evhud_coords",
+          "font_scale_factor": 1.0,
+          "shadow": true,
+          "localize": false,
+          "visible": "(not ($evhud_coords = ''))",
+          "controls": [
+            {
+              "coords_bg": {
+                "type": "image",
+                "texture": "textures/ui/ruppim_hud_panel",
+                "alpha": 0.45,
+                "anchor_from": "center",
+                "anchor_to": "center",
+                "offset": [
+                  0,
+                  -1
+                ],
+                "size": [
+                  "100% + 4px",
+                  "100% + 3px"
+                ],
+                "layer": -1
               }
             }
           ]

@@ -8,14 +8,13 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Мини-табло в правом верхнем углу. Текст уходит игроку как actionbar с меткой TAG в начале;
- * ресурспак RuppimHud видит метку и рисует текст в углу (а не над хотбаром).
- * Без этого пака метка не скрывается: игрок увидит текст над хотбаром вместе с меткой,
- * поэтому пак нужен всем игрокам.
+ * Мини-табло в правом верхнем углу: две плашки, как на NeverTime (название и под ним координаты).
+ * Обе части уходят игроку одним actionbar: название дополняется табами ровно до TITLE_BYTES байт,
+ * следом идут координаты. Ресурспак RuppimHud режет строку по этой длине и рисует две плашки.
  */
 public final class Hud {
-   /** Должна совпадать с меткой в resourcepack/RuppimHud/ui/hud_screen.json */
-   public static final String TAG = "";
+   /** Должно совпадать с '%.200s' в resourcepack/RuppimHud/ui/hud_screen.json */
+   private static final int TITLE_BYTES = 200;
 
    private final Set<UUID> shown = new HashSet<>();
 
@@ -30,16 +29,34 @@ public final class Hud {
       return s.replaceAll("\\s*(?:§.)*\\|(?:\\s*§.)*\\s*$", "");
    }
 
-   /** показать/обновить табло; text - строки через \n */
-   public void show(Player p, String text) {
-      p.sendActionBar(TAG + text);
+   /** склеивает название и координаты в одну строку для пака */
+   static String pack(String title, String coords) {
+      StringBuilder sb = new StringBuilder();
+      int bytes = 0;
+      for (int cp : title.replace("\t", " ").codePoints().toArray()) {
+         int len = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+         if (bytes + len > TITLE_BYTES) {
+            break;
+         }
+         sb.appendCodePoint(cp);
+         bytes += len;
+      }
+      for (; bytes < TITLE_BYTES; bytes++) {
+         sb.append('\t');
+      }
+      return sb.append(coords).toString();
+   }
+
+   /** показать/обновить табло */
+   public void show(Player p, String title, String coords) {
+      p.sendActionBar(pack(title, coords));
       this.shown.add(p.getUniqueId());
    }
 
    /** убрать табло у игрока, если оно ему показывалось */
    public void hide(Player p) {
       if (this.shown.remove(p.getUniqueId()) && p.isOnline()) {
-         p.sendActionBar(TAG);
+         p.sendActionBar("");
       }
    }
 
@@ -57,7 +74,7 @@ public final class Hud {
          it.remove();
          for (Player p : this.online()) {
             if (p.getUniqueId().equals(id) && p.isOnline()) {
-               p.sendActionBar(TAG);
+               p.sendActionBar("");
             }
          }
       }
