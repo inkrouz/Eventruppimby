@@ -1,5 +1,15 @@
 {
   "namespace": "hud",
+  "ruppim_event_plate": {
+    "type": "image",
+    "texture": "textures/ui/ruppim_event_plate",
+    "size": [
+      "100%c + 10px",
+      "100%c + 4px"
+    ],
+    "anchor_from": "top_right",
+    "anchor_to": "top_right"
+  },
   "hud_actionbar_text": {
     "type": "panel",
     "size": [
@@ -14,20 +24,12 @@
     ],
     "controls": [
       {
-        "event": {
-          "type": "image",
-          "texture": "textures/ui/hud_tip_text_background",
-          "size": [
-            "100%c + 8px",
-            "100%c + 3px"
-          ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
+        "event@hud.ruppim_event_plate": {
           "offset": [
             -2,
             4
           ],
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out",
+          "alpha": "@hud.anim_actionbar_text_alpha_out",
           "controls": [
             {
               "event_label": {
@@ -64,20 +66,12 @@
     ],
     "controls": [
       {
-        "event": {
-          "type": "image",
-          "texture": "textures/ui/hud_tip_text_background",
-          "size": [
-            "100%c + 24px",
-            "100%c + 3px"
-          ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
+        "event@hud.ruppim_event_plate": {
           "offset": [
             -2,
             22
           ],
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out",
+          "alpha": "@hud.anim_item_name_text_alpha_out",
           "controls": [
             {
               "event_label": {
@@ -89,7 +83,7 @@
                 "shadow": true,
                 "offset": [0, 0],
                 "text_alignment": "center",
-                "font_scale_factor": 0.9,
+                "font_scale_factor": 1.0,
                 "alpha": "@hud.anim_item_name_text_alpha_out",
                 "text": "#text",
                 "localize": false,
