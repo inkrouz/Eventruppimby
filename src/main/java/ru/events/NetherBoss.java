@@ -161,6 +161,29 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       d("skills.sounds.custom", true, "Многослойные звуки босса");
       d("skills.sounds.volume", 1.0, "Множитель громкости своих звуков");
       d("skills.attack.alternate", true, "Чередовать обычный удар с обратным (animation.ruppim_boss.attack_b)");
+
+      // ---- умения когтями (RuppimBoss 2.0.0) ----
+      COMMENTS.put("skills.claws", "Общие настройки ударов когтями (swipe, cross, pounce, frenzy).");
+      d("skills.claws.bleed-sec", 3, "Кровотечение (эффект иссушения) после удара когтями, сек. 0 = выключить");
+      d("skills.claws.cone-angle", 150.0, "Ширина разреза перед боссом, градусов (кого задевают удары когтями)");
+      skillDefaults("swipe", "Разрез когтями (animation.ruppim_boss.claw_swipe / claw_swipe_l, 1.1 с): широкий горизонтальный удар, лапы чередуются", true, 4.0, 35, 0, 4.2, 1.1, 4.5, 0.8, "hit-times-sec", Arrays.asList(0.55), "Момент удара в анимации, сек");
+      skillDefaults("cross", "Крест (animation.ruppim_boss.cross_slash, 1.4 с): обе лапы над головой и крест-накрест вниз", true, 7.0, 22, 0, 4.5, 1.5, 4.5, 1.0, "hit-times-sec", Arrays.asList(0.7), "Момент удара в анимации, сек");
+      skillDefaults("pounce", "Наброс (animation.ruppim_boss.pounce, 1.85 с): прыжок на игрока, придавливает лапами и рвёт когтями", true, 12.0, 20, 4.5, 14, 1.4, 3.5, 0.4, "hit-times-sec", Arrays.asList(1.05, 1.25, 1.45), "Приземление и два рывка когтями, сек");
+      d("skills.pounce.launch-sec", 0.45, "Момент прыжка, сек");
+      d("skills.pounce.rip-damage-mult", 0.5, "Урон рывков когтями после приземления (доля от damage-mult)");
+      d("skills.pounce.pin-sec", 1.5, "Сколько секунд придавленный игрок замедлен");
+      skillDefaults("frenzy", "Неистовство когтей (animation.ruppim_boss.frenzy, 2.6 с): шесть разрезов попеременно на ходу и добивающий удар обеими лапами", true, 14.0, 30, 0, 5.0, 0.6, 4.2, 0.3, "hit-times-sec", Arrays.asList(0.35, 0.6, 0.85, 1.1, 1.35, 1.6, 2.05), "Моменты ударов, сек (последний - добивающий)");
+      d("skills.frenzy.rage-only", true, "Только в ярости");
+      d("skills.frenzy.step", 0.3, "Шаг вперёд на каждом разрезе, блоков");
+      d("skills.frenzy.last-damage-mult", 2.0, "Во сколько раз добивающий удар сильнее разреза");
+      d("skills.frenzy.last-radius", 5.5, "Радиус добивающего удара, блоков");
+      d("skills.frenzy.last-knockback", 1.2, "Отбрасывание добивающего удара");
+      skillDefaults("rake", "Разрыв земли (animation.ruppim_boss.rake, 1.7 с): втыкает когти в землю и рвёт - огненная полоса вперёд", true, 10.0, 18, 2, 12, 1.2, 10.0, 0.9, "hit-times-sec", Arrays.asList(0.9), "Момент волны, сек");
+      d("skills.rake.width", 2.2, "Ширина огненной полосы, блоков (radius = её длина)");
+      d("skills.rake.fire-sec", 3, "Сколько секунд горят задетые");
+      COMMENTS.put("skills.sharpen", "Точит когти (animation.ruppim_boss.sharpen, 2.4 с): когда рядом нет цели, с искрами и скрежетом.");
+      d("skills.sharpen.enabled", true, "Включить");
+      d("skills.sharpen.cooldown-sec", 18.0, "Как часто, сек");
    }
 
    enum Kind {
@@ -174,7 +197,13 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       RAGE("rage", "rage", 2.4, false),
       SPAWN("spawn", "spawn", 2.8, false),
       STAGGER("stagger", "stagger", 1.3, false),
-      TAUNT("taunt", "taunt", 1.8, false);
+      TAUNT("taunt", "taunt", 1.8, false),
+      SWIPE("swipe", "claw_swipe", 1.1, true),
+      CROSS("cross", "cross_slash", 1.4, true),
+      POUNCE("pounce", "pounce", 1.85, true),
+      FRENZY("frenzy", "frenzy", 2.6, true),
+      RAKE("rake", "rake", 1.7, true),
+      SHARPEN("sharpen", "sharpen", 2.4, false);
 
       final String key, anim;
       final double len;
@@ -206,6 +235,8 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       boolean customSounds;
       double pushMult, pushCd;
       double hurtCd, hurtHeavyPct, staggerPct, staggerWindow, staggerCd, tauntCd, corpseSec;
+      double bleedSec, coneAngle, pounceLaunch, pounceRip, pouncePin, frenzyStep, frenzyLastMult, frenzyLastRadius, frenzyLastKb, rakeWidth, rakeFire, sharpenCd;
+      boolean frenzyRageOnly, sharpenOn;
    }
 
    static volatile Settings S = new Settings();
@@ -322,6 +353,20 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       s.soundVolume = num(c, "skills.sounds.volume");
       s.pushMult = Math.max(0, num(c, "skills.player-knockback.mult"));
       s.pushCd = num(c, "skills.player-knockback.cooldown-sec");
+      s.bleedSec = Math.max(0, num(c, "skills.claws.bleed-sec"));
+      s.coneAngle = Math.max(10, Math.min(360, num(c, "skills.claws.cone-angle")));
+      s.pounceLaunch = num(c, "skills.pounce.launch-sec");
+      s.pounceRip = num(c, "skills.pounce.rip-damage-mult");
+      s.pouncePin = num(c, "skills.pounce.pin-sec");
+      s.frenzyRageOnly = bool(c, "skills.frenzy.rage-only");
+      s.frenzyStep = num(c, "skills.frenzy.step");
+      s.frenzyLastMult = num(c, "skills.frenzy.last-damage-mult");
+      s.frenzyLastRadius = num(c, "skills.frenzy.last-radius");
+      s.frenzyLastKb = num(c, "skills.frenzy.last-knockback");
+      s.rakeWidth = Math.max(0.5, num(c, "skills.rake.width"));
+      s.rakeFire = num(c, "skills.rake.fire-sec");
+      s.sharpenOn = bool(c, "skills.sharpen.enabled");
+      s.sharpenCd = num(c, "skills.sharpen.cooldown-sec");
       S = s;
    }
 
@@ -343,7 +388,8 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
    private final int[] cd = new int[Kind.values().length];
    private int gcd = 20;
 
-   private boolean raged, raging;
+   private boolean raged, raging, swipeAlt;
+   private int sharpenCdT = 200;
    private int loopT;
 
    private boolean turning;
@@ -389,7 +435,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
 
    @Override public void knockBack(Entity attacker, double dmg, double dx, double dz, double base) {
       Settings s = S;
-      if (s.recoil <= 0 || recoilCdT > 0 || dying || cur == Kind.SPAWN || cur == Kind.FLIP || cur == Kind.LEAP) return;
+      if (s.recoil <= 0 || recoilCdT > 0 || dying || cur == Kind.SPAWN || cur == Kind.FLIP || cur == Kind.LEAP || cur == Kind.POUNCE) return;
       double len = Math.sqrt(dx * dx + dz * dz);
       if (len < 0.001) return;
       double k = s.recoil * (dmg >= getMaxHealth() * s.hurtHeavyPct / 100.0 ? 1.3 : 1);
@@ -518,6 +564,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
 
    private void onHurt(EntityDamageEvent ev, double dmg) {
       Settings s = S;
+      cancelSharpen();
       dmgLog.addLast(new double[]{age, dmg});
       int win = ticks(s.staggerWindow);
       while (!dmgLog.isEmpty() && age - dmgLog.peekFirst()[0] > win) dmgLog.pollFirst();
@@ -660,6 +707,121 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       if (snd != null) sfx(snd, 1f, 1f);
    }
 
+   /** куда смотрит босс (единичный вектор по земле) */
+   private double[] fwd() {
+      double r = Math.toRadians(yaw);
+      return new double[]{-Math.sin(r), Math.cos(r)};
+   }
+
+   /** удар когтями перед собой: конус angle градусов, радиус radius */
+   private List<Player> cone(double radius, double angle, double mult, double kb, boolean claws) {
+      Settings s = S;
+      List<Player> hit = new ArrayList<>();
+      double dmg = damage * mult * rageDamage(s);
+      double[] f = fwd();
+      double half = Math.cos(Math.toRadians(Math.min(359, angle) / 2));
+      for (Player p : new ArrayList<>(level.getPlayers().values())) {
+         if (!p.isAlive() || !p.isSurvival() && !p.isAdventure()) continue;
+         double dx = p.x - x, dz = p.z - z, len = Math.sqrt(dx * dx + dz * dz);
+         if (len > radius || Math.abs(p.y - y) > 3.5) continue;
+         if (len > 1.2 && angle < 359 && (dx * f[0] + dz * f[1]) / len < half) continue;
+         hurt(p, dmg, kb);
+         if (claws) bleed(p);
+         hit.add(p);
+      }
+      return hit;
+   }
+
+   /** полоса вперёд длиной len и шириной width */
+   private List<Player> line(double len, double width, double mult, double kb) {
+      Settings s = S;
+      List<Player> hit = new ArrayList<>();
+      double dmg = damage * mult * rageDamage(s);
+      double[] f = fwd();
+      for (Player p : new ArrayList<>(level.getPlayers().values())) {
+         if (!p.isAlive() || !p.isSurvival() && !p.isAdventure()) continue;
+         double dx = p.x - x, dz = p.z - z;
+         double along = dx * f[0] + dz * f[1], side = Math.abs(-dx * f[1] + dz * f[0]);
+         if (along < -0.5 || along > len || side > width / 2 + 0.4 || Math.abs(p.y - y) > 3) continue;
+         hurt(p, dmg, kb);
+         hit.add(p);
+      }
+      return hit;
+   }
+
+   private void bleed(Player p) {
+      double sec = S.bleedSec;
+      if (sec <= 0 || !p.isAlive()) return;
+      try {
+         p.addEffect(cn.nukkit.entity.effect.Effect.get(cn.nukkit.entity.effect.EffectType.WITHER).setDuration(ticks(sec)).setAmplifier(0));
+      } catch (Throwable ignored) { }
+      level.addParticleEffect(p.add(0, 1, 0), "minecraft:critical_hit_emitter");
+   }
+
+   private void pin(Player p, double sec) {
+      if (sec <= 0 || !p.isAlive()) return;
+      try {
+         p.addEffect(cn.nukkit.entity.effect.Effect.get(cn.nukkit.entity.effect.EffectType.SLOWNESS).setDuration(ticks(sec)).setAmplifier(3));
+      } catch (Throwable ignored) { }
+   }
+
+   /** шаг вперёд (неистовство) */
+   private void step(double dist) {
+      if (dist <= 0 || !grounded()) return;
+      double[] f = fwd();
+      Player t = target();
+      if (t != null && t.distance(this) < 2.2) return;   // не наезжаем на цель
+      motionX = f[0] * dist * 0.5;
+      motionZ = f[1] * dist * 0.5;
+   }
+
+   /** след разреза: дуга частиц перед боссом. dir 1/-1 - направление взмаха, tilt 1 - диагональный */
+   private void slashFx(double r, int dir, int tilt) {
+      double[] f = fwd();
+      double base = Math.atan2(f[1], f[0]);
+      for (int i = 0; i <= 12; i++) {
+         double a = base + dir * (-1.0 + i / 6.0);
+         double hgt = 1.4 + (tilt == 0 ? 0.25 * Math.sin(i / 12.0 * Math.PI) : dir * (0.9 - i * 0.15));
+         Vector3 v = add(Math.cos(a) * r * 0.8, hgt, Math.sin(a) * r * 0.8);
+         level.addParticleEffect(v, "minecraft:basic_crit_particle");
+         if (i % 3 == 0) level.addParticleEffect(v, "minecraft:basic_flame_particle");
+      }
+   }
+
+   private void rakeFx(double len) {
+      double[] f = fwd();
+      for (double d = 1; d <= len; d += 0.7) {
+         Vector3 v = add(f[0] * d, 0.2, f[1] * d);
+         level.addParticleEffect(v, "minecraft:basic_flame_particle");
+         level.addParticleEffect(v.add(0, 0.4, 0), "minecraft:lava_particle");
+      }
+   }
+
+   private void sparks(double fwdDist, double up, int n, String particle) {
+      double[] f = fwd();
+      for (int i = 0; i < n; i++) {
+         level.addParticleEffect(add(f[0] * fwdDist + RND.nextDouble() * 0.8 - 0.4, up + RND.nextDouble() * 0.5, f[1] * fwdDist + RND.nextDouble() * 0.8 - 0.4), particle);
+      }
+   }
+
+   private void clawSfx() {
+      Settings s = S;
+      if (!s.customSounds) { level.addSound(this, Sound.MOB_IRONGOLEM_THROW, 1f, 1f); return; }
+      float v = (float) s.soundVolume;
+      layer("item.trident.throw", v, 0.75f);
+      layer("mob.ravager.bite", v * 0.7f, 0.9f);
+      layer("item.trident.hit", v * 0.6f, 0.6f);
+   }
+
+   /** заточка прерывается, если подошли или ударили */
+   private void cancelSharpen() {
+      if (cur != Kind.SHARPEN) return;
+      stopAnim("sharpen");
+      cur = null;
+      tl.clear();
+      gcd = Math.max(gcd, 6);
+   }
+
    private boolean grounded() { return onGround; }
 
    /** своя физика: гравитация, прыжки, инерция (сущность наследует EntityLiving и сама не падает) */
@@ -714,6 +876,12 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       if (k == Kind.ATTACK && s.attackAlt) {   // чередуем прямой и обратный удар
          if (atkAlt) an = "attack_b";
          atkAlt = !atkAlt;
+      }
+      boolean leftSwipe = false;
+      if (k == Kind.SWIPE) {   // лапы чередуются
+         leftSwipe = swipeAlt;
+         if (swipeAlt) an = "claw_swipe_l";
+         swipeAlt = !swipeAlt;
       }
       play(an);
 
@@ -802,6 +970,89 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
             ev(ticks(1.72), () -> sfx(Sound.MOB_RAVAGER_ROAR, 1.6f, 0.7f));
             ev(ticks(2.12), () -> ring(5, Sound.RANDOM_EXPLODE));   // топот в конце
          }
+         case SWIPE -> {
+            final boolean lft = leftSwipe;
+            ev(ticks(0.25), () -> layer("mob.ravager.roar", (float) (0.5 * s.soundVolume), 1.3f));
+            for (double h : sk.hits) ev(ticks(h), () -> { cone(sk.radius, s.coneAngle, sk.dmg, sk.kb, true); slashFx(sk.radius * 0.8, lft ? -1 : 1, 0); clawSfx(); });
+         }
+         case CROSS -> {
+            ev(ticks(0.4), () -> layer("mob.warden.angry", (float) (0.8 * s.soundVolume), 0.9f));
+            for (double h : sk.hits) ev(ticks(h), () -> {
+               cone(sk.radius, s.coneAngle, sk.dmg, sk.kb, true);
+               slashFx(sk.radius * 0.8, 1, 1);
+               slashFx(sk.radius * 0.8, -1, 1);
+               clawSfx();
+               sfx(Sound.RANDOM_EXPLODE, 0.6f, 1f);
+            });
+         }
+         case POUNCE -> {
+            double[] h = sk.hits;
+            int launch = ticks(s.pounceLaunch), land = Math.max(launch + 6, ticks(h.length > 0 ? h[0] : 1.05));
+            ev(0, () -> layer("mob.warden.sonic_charge", (float) (0.8 * s.soundVolume), 1.1f));
+            ev(launch, () -> {
+               if (!grounded()) return;
+               Player tt = target();
+               double tx = tt != null ? tt.x : lastTx, tz = tt != null ? tt.z : lastTz;
+               double dx = tx - x, dz = tz - z, len = Math.sqrt(dx * dx + dz * dz);
+               face(yawTo(dx, dz));
+               double want = Math.max(0, Math.min(len, sk.max) - 1.2);
+               double k2 = len < 0.01 ? 0 : want / len;
+               jump(x + dx * k2, z + dz * k2, land - launch, 1.7);
+               layer("mob.ravager.roar", (float) s.soundVolume, 1.0f);
+            });
+            ev(land - 3, this::forceLand);
+            ev(land, () -> {
+               motionX = 0;
+               motionZ = 0;
+               for (Player p : aoe(sk.radius, sk.dmg, sk.kb)) {
+                  bleed(p);
+                  pin(p, s.pouncePin);
+               }
+               ring(sk.radius, Sound.RANDOM_EXPLODE);
+               clawSfx();
+            });
+            for (int i = 1; i < h.length; i++) {
+               final int n = i;
+               ev(ticks(h[i]), () -> { cone(Math.min(sk.radius, 3.0), 200, sk.dmg * s.pounceRip, 0.05, true); slashFx(2.2, n % 2 == 0 ? -1 : 1, 1); clawSfx(); });
+            }
+         }
+         case FRENZY -> {
+            trackWhileCast = true;
+            ev(0, () -> sfx(Sound.MOB_RAVAGER_ROAR, 1.2f, 1f));
+            double[] h = sk.hits;
+            for (int i = 0; i < h.length; i++) {
+               final int n = i;
+               boolean last = i == h.length - 1 && h.length > 1;
+               ev(ticks(h[i]), () -> {
+                  if (last) {
+                     for (Player p : aoe(s.frenzyLastRadius, sk.dmg * s.frenzyLastMult, s.frenzyLastKb)) bleed(p);
+                     ring(s.frenzyLastRadius, Sound.RANDOM_EXPLODE);
+                     slashFx(3.5, 1, 1);
+                     slashFx(3.5, -1, 1);
+                  } else {
+                     step(s.frenzyStep);
+                     cone(sk.radius, s.coneAngle, sk.dmg, sk.kb, true);
+                     slashFx(sk.radius * 0.75, n % 2 == 0 ? 1 : -1, 0);
+                  }
+                  clawSfx();
+               });
+            }
+         }
+         case RAKE -> {
+            ev(ticks(0.5), () -> { layer("dig.stone", (float) s.soundVolume, 0.5f); sparks(1.5, 0.3, 12, "minecraft:lava_particle"); });
+            for (double hh : sk.hits) ev(ticks(hh), () -> {
+               for (Player p : line(sk.radius, s.rakeWidth, sk.dmg, sk.kb)) if (s.rakeFire > 0) p.setOnFire((int) s.rakeFire);
+               rakeFx(sk.radius);
+               sfx(Sound.MOB_RAVAGER_ROAR, 0.8f, 1f);
+               sfx(Sound.RANDOM_EXPLODE, 0.8f, 1f);
+            });
+         }
+         case SHARPEN -> {
+            for (double tt = 0.5; tt <= 1.76; tt += 0.25) ev(ticks(tt), () -> {
+               sparks(1.6, 2.2, 5, "minecraft:basic_crit_particle");
+               layer("random.anvil_use", (float) (0.35 * s.soundVolume), 1.7f);
+            });
+         }
          case STAGGER -> ev(0, () -> sfx(Sound.MOB_RAVAGER_STUN, 1.2f, 0.8f));
          case TAUNT -> ev(ticks(0.5), () -> sfx(Sound.MOB_RAVAGER_CELEBRATE, 1.4f, 0.8f));
          case RAGE -> {
@@ -830,6 +1081,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
          if (!k.pick || k != Kind.ATTACK && exhausted()) continue;
          Skill sk = s.sk[k.ordinal()];
          if (!sk.enabled || sk.chance <= 0 || cd[k.ordinal()] > 0 || len < sk.min || len > sk.max) continue;
+         if (k == Kind.FRENZY && s.frenzyRageOnly && !raging) continue;
          list.add(k);
          total += sk.chance;
       }
@@ -886,6 +1138,7 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
          cast(Kind.RAGE, t);
       }
 
+      if (cur == Kind.SHARPEN && t != null && t.distance(this) < 9) cancelSharpen();
       if (cur != null) {
          st += diff;
          if (trackWhileCast && t != null) rotateTo(yawTo(t.x - x, t.z - z), s.rotate);
@@ -910,6 +1163,13 @@ public final class NetherBoss extends EntityLiving implements CustomEntity {
       physics(diff);
       if (recoilT > 0) recoilT -= diff;
       recoilCdT -= diff;
+
+      sharpenCdT -= diff;
+      if (s.sharpenOn && cur == null && !turning && !raging && introDone && sharpenCdT <= 0 && !getViewers().isEmpty()
+         && (t == null || t.distance(this) > 12)) {
+         sharpenCdT = ticks(Math.max(4, s.sharpenCd));
+         cast(Kind.SHARPEN, null);
+      }
 
       if (t != null && cur == null && !turning) {
          double dx = t.x - x, dz = t.z - z, len = Math.sqrt(dx * dx + dz * dz);

@@ -4,7 +4,7 @@
   "description": {
    "identifier": "ruppim:nether_boss",
    "materials": {
-    "default": "entity_alphatest"
+    "default": "entity_emissive_alpha"
    },
    "textures": {
     "default": "textures/entity/ruppim_boss"
@@ -40,7 +40,15 @@
     "attack_b": "animation.ruppim_boss.attack_b",
     "look": "animation.ruppim_boss.look",
     "idle_fidget": "animation.ruppim_boss.idle_fidget",
-    "rage_walk": "animation.ruppim_boss.rage_walk"
+    "rage_walk": "animation.ruppim_boss.rage_walk",
+    "claw_swipe": "animation.ruppim_boss.claw_swipe",
+    "claw_swipe_l": "animation.ruppim_boss.claw_swipe_l",
+    "cross_slash": "animation.ruppim_boss.cross_slash",
+    "pounce": "animation.ruppim_boss.pounce",
+    "frenzy": "animation.ruppim_boss.frenzy",
+    "rake": "animation.ruppim_boss.rake",
+    "sharpen": "animation.ruppim_boss.sharpen",
+    "tail": "animation.ruppim_boss.tail"
    },
    "scripts": {
     "animate": [
@@ -53,7 +61,8 @@
      {
       "idle_fidget": "1.0-math.min(query.modified_move_speed*1.8,1.0)"
      },
-     "look"
+     "look",
+     "tail"
     ]
    }
   }
