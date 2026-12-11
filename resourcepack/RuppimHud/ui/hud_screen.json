@@ -44,43 +44,7 @@
                 "localize": false
               }
             }
-          ],
-          "visible": "(not ($actionbar_text = ($actionbar_text - '§0§1§2§r')))"
-        }
-      },
-      {
-        "normal": {
-          "type": "image",
-          "texture": "textures/ui/hud_tip_text_background",
-          "size": [
-            "100%c + 12px",
-            "100%c + 5px"
-          ],
-          "anchor_from": "bottom_middle",
-          "anchor_to": "bottom_middle",
-          "offset": [
-            0,
-            -50
-          ],
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out",
-          "controls": [
-            {
-              "normal_label": {
-                "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "shadow": true,
-                "text_alignment": "center",
-                "font_scale_factor": 1.0,
-                "alpha": "@hud.anim_actionbar_text_alpha_out",
-                "text": "$actionbar_text",
-                "localize": false
-              }
-            }
-          ],
-          "visible": "($actionbar_text = ($actionbar_text - '§0§1§2§r'))"
+          ]
         }
       }
     ]
