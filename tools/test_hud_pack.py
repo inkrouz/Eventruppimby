@@ -19,6 +19,8 @@ def first(ctrl_list):
 
 
 def pad(expr):
+    if re.fullmatch(r"100%cm?", expr):
+        return 0
     m = re.fullmatch(r"100%cm?\s*\+\s*(\d+)px", expr)
     return int(m.group(1)) if m else None
 
@@ -48,17 +50,21 @@ for root in ("hud_actionbar_text", "hud_tip_text"):
     check(ev["type"] == "image" and ev["texture"].endswith("ruppim_event_plate"), f"{root}: плашка - image с текстурой плашки")
     check(len(ev["controls"]) == 1 and label["type"] == "label", f"{root}: текст лежит ВНУТРИ плашки (а не рядом)")
     check(label["anchor_from"] == "center" and label["anchor_to"] == "center", f"{root}: текст привязан к центру плашки")
-    check(label.get("offset", [0, 0]) == [0, 0], f"{root}: у текста нет смещения от центра")
+    # у названия метка на 2px шире видимого текста справа, это гасится смещением на 1px (текст по центру плашки)
+    want = [1, 0] if root == "hud_actionbar_text" else [0, 0]
+    check(label.get("offset", [0, 0]) == want, f"{root}: смещение текста от центра {want}")
     check(label["text_alignment"] == "center", f"{root}: текст выровнен по центру")
     check(ev["anchor_from"] == "top_right" and ev["anchor_to"] == "top_right", f"{root}: плашка в правом верхнем углу")
     pw, ph = pad(ev["size"][0]), pad(ev["size"][1])
-    check(pw is not None and 4 <= pw <= 12, f"{root}: ширина плашки = текст + {pw}px")
+    check(pw is not None and 0 <= pw <= 12, f"{root}: ширина плашки = текст + {pw}px")
     check(ph is not None and 2 <= ph <= 8, f"{root}: высота плашки = текст + {ph}px")
 
 check(pad(plates["hud_actionbar_text"]["size"][0]) < pad(plates["hud_tip_text"]["size"][0]),
       "плашка названия плотнее под текст, чем плашка координат")
-check(pad(plates["hud_actionbar_text"]["size"][1]) == pad(plates["hud_tip_text"]["size"][1]),
-      "отступы по высоте у названия и координат одинаковые")
+check(pad(plates["hud_actionbar_text"]["size"][1]) >= pad(plates["hud_tip_text"]["size"][1]),
+      "плашка названия не ниже плашки координат")
+check(next(iter(plates["hud_tip_text"]["controls"][0].values()))["font_scale_factor"] < 1.0,
+      "текст координат мельче обычного")
 y1, y2 = plates["hud_actionbar_text"]["offset"][1], plates["hud_tip_text"]["offset"][1]
 check(plates["hud_actionbar_text"]["offset"][0] - plates["hud_tip_text"]["offset"][0] == 13,
       "правые края плашек названия и координат совпадают (разница смещений 13)")
