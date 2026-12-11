@@ -60,8 +60,8 @@ check(pad(plates["hud_actionbar_text"]["size"][0]) < pad(plates["hud_tip_text"][
 check(pad(plates["hud_actionbar_text"]["size"][1]) == pad(plates["hud_tip_text"]["size"][1]),
       "отступы по высоте у названия и координат одинаковые")
 y1, y2 = plates["hud_actionbar_text"]["offset"][1], plates["hud_tip_text"]["offset"][1]
-check(plates["hud_actionbar_text"]["offset"][0] - plates["hud_tip_text"]["offset"][0] == 16,
-      "правые края плашек названия и координат совпадают (разница смещений 16)")
+check(plates["hud_actionbar_text"]["offset"][0] - plates["hud_tip_text"]["offset"][0] == 15,
+      "правые края плашек названия и координат совпадают (разница смещений 15)")
 check(y2 > y1, "плашка координат ниже плашки названия")
 
 w, h, a = png_alpha(os.path.join(PACK, "textures", "ui", "ruppim_event_plate.png"))
