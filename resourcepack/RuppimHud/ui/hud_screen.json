@@ -16,11 +16,10 @@
       {
         "event": {
           "type": "image",
-          "texture": "textures/ui/ruppim_event_plate",
-          "fill": true,
+          "texture": "textures/ui/hud_tip_text_background",
           "size": [
-            "100%c + 10px",
-            "100%c + 4px"
+            "100%sm + 4px",
+            "100%sm + 4px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
@@ -28,25 +27,26 @@
             0,
             4
           ],
+          "alpha": "@hud.anim_actionbar_text_alpha_out"
+        }
+      },
+      {
+        "event_label": {
+          "type": "label",
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "color": "$tool_tip_text",
+          "layer": 31,
+          "shadow": true,
+          "offset": [
+            -2,
+            6
+          ],
+          "text_alignment": "right",
+          "font_scale_factor": 1.0,
           "alpha": "@hud.anim_actionbar_text_alpha_out",
-          "controls": [
-            {
-              "event_label": {
-                "type": "label",
-                "anchor_from": "right_middle",
-                "anchor_to": "right_middle",
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "shadow": true,
-                "offset": [-5, 0],
-                "text_alignment": "right",
-                "font_scale_factor": 1.0,
-                "alpha": "@hud.anim_actionbar_text_alpha_out",
-                "text": "$actionbar_text",
-                "localize": false
-              }
-            }
-          ]
+          "text": "$actionbar_text",
+          "localize": false
         }
       }
     ]
@@ -65,31 +65,53 @@
     ],
     "controls": [
       {
-        "event": {
-          "type": "image",
-          "texture": "textures/ui/ruppim_event_plate",
-          "fill": true,
+        "event_plate_area": {
+          "type": "panel",
           "size": [
-            "100%c + 10px",
-            "100%c + 4px"
+            "100%",
+            "100%"
           ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            -2,
-            22
-          ],
-          "alpha": "@hud.anim_item_name_text_alpha_out",
           "controls": [
+            {
+              "event": {
+                "type": "image",
+                "texture": "textures/ui/hud_tip_text_background",
+                "size": [
+                  "100%sm + 10px",
+                  "100%sm + 4px"
+                ],
+                "anchor_from": "top_right",
+                "anchor_to": "top_right",
+                "offset": [
+                  -2,
+                  22
+                ],
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r')))",
+                    "target_property_name": "#visible",
+                    "binding_condition": "always"
+                  }
+                ]
+              }
+            },
             {
               "event_label": {
                 "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
+                "anchor_from": "top_right",
+                "anchor_to": "top_right",
                 "color": "$tool_tip_text",
                 "layer": 31,
                 "shadow": true,
-                "offset": [0, 0],
+                "offset": [
+                  -7,
+                  24
+                ],
                 "text_alignment": "center",
                 "font_scale_factor": 1.0,
                 "alpha": "@hud.anim_item_name_text_alpha_out",
@@ -99,19 +121,15 @@
                   {
                     "binding_name": "#tip_text",
                     "binding_name_override": "#text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r')))",
+                    "target_property_name": "#visible",
+                    "binding_condition": "always"
                   }
                 ]
               }
-            }
-          ],
-          "bindings": [
-            {
-              "binding_name": "#tip_text"
-            },
-            {
-              "binding_type": "view",
-              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r')))",
-              "target_property_name": "#visible"
             }
           ]
         }
