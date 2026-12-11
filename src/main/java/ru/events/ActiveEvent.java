@@ -724,6 +724,11 @@ public class ActiveEvent {
 
    /** Строки табло в углу экрана для текущего состояния ивента или null, если показывать нечего. */
    String[] hudLinesNow() {
+      // табло только у обычного ивента с сундуком: не у вечных, не у построек с ключом
+      if (this.d.eternal || this.isRaid()) {
+         return null;
+      }
+
       if (this.state == ActiveEvent.State.PLACING || this.state == ActiveEvent.State.RESTORING) {
          return null;
       }

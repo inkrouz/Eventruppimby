@@ -458,11 +458,6 @@ public class EventsPlugin extends PluginBase implements Listener {
          }
          List<String> out = new ArrayList<>();
          int n = 0;
-         String[] dl = this.decay == null ? null : this.decay.hudFor(p);
-         if (dl != null) {
-            this.addHud(out, dl);
-            n++;
-         }
          List<ActiveEvent> mine = new ArrayList<>();
          for (ActiveEvent ev : evs) {
             if (!worldOnly || ev.level == p.getLevel()) {
