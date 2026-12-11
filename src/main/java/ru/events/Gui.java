@@ -117,7 +117,7 @@ public class Gui {
 
    static String tag(EventData d) {
       if (d.eternal) {
-         return d.mode == 1 ? " §d[вечный блок]" : (d.mode == 2 ? " §d[вечная структура]" : " §d[вечный сундук]");
+         return d.mode == 1 ? " §d[вечный блок]" : (d.mode == 2 ? " §b[зона регенерации]" : " §d[вечный сундук]");
       } else {
          return d.raid ? " §d[постройка]" : "";
       }
@@ -150,6 +150,8 @@ public class Gui {
    private void open(Player p, EventData d) {
       if (isRaid(d)) {
          this.raidWizard(p, d);
+      } else if (d.isRegen()) {
+         this.regenWizard(p, d);
       } else {
          this.event(p, d);
       }
@@ -163,6 +165,7 @@ public class Gui {
       List<EventData> list = new ArrayList<>(this.pl.events.values());
       List<String> b = new ArrayList<>();
       b.add("§2[+] Создать ивент");
+      b.add("§aЗапуск ивентов" + (this.pl.auto.running ? " §2[накат идёт]" : ""));
 
       for (EventData d : list) {
          b.add("§l" + d.name + tag(d) + (this.pl.isRunning(d) ? " §a[идёт]" : ""));
@@ -175,11 +178,13 @@ public class Gui {
          int n = list.size();
          if (i == 0) {
             this.createMenu(p);
-         } else if (i <= n) {
-            this.open(p, list.get(i - 1));
-         } else if (i == n + 1) {
+         } else if (i == 1) {
+            this.launcher(p);
+         } else if (i <= n + 1) {
+            this.open(p, list.get(i - 2));
+         } else if (i == n + 2) {
             this.pl.giveWand(p);
-         } else if (i == n + 3) {
+         } else if (i == n + 4) {
             this.pl.decay.menu(p);
          } else {
             p.sendMessage("§6[Event] §f" + this.pl.clean(p, 20));
@@ -188,12 +193,12 @@ public class Gui {
    }
 
    private void createMenu(Player p) {
-      String info = "§fОбычный ивент §7- мистик-сундук: появляется на время, потом исчезает.\n§fВечный сундук §7- стоит всегда, лут по таймеру, без объявлений.\n§fВечный блок §7- ломается несколько раз, потом возрождается.\n§bВечная структура §7- твоя постройка стоит всегда, игроки могут ломать и ставить блоки, а раз в N минут она сама восстанавливается (сундуки с лутом внутри тоже работают).\n§6Постройка по миру §7- ты строишь свою структуру и ставишь в ней сундуки, бочки, шалкеры, эндер-сундуки (находятся сами). Она появляется по миру, контейнеры открываются секретным ключом, после открытия всех постройка исчезает.";
+      String info = "§fОбычный ивент §7- мистик-сундук: появляется на время, потом исчезает.\n§fВечный сундук §7- стоит всегда, лут по таймеру, без объявлений.\n§fВечный блок §7- ломается несколько раз, потом возрождается.\n§bЗона регенерации §7- выделяешь зону топором: всё, что игроки сломали или поставили в ней, раз в N минут убирается и восстанавливается (сундуки с лутом внутри тоже работают).\n§6Постройка по миру §7- ты строишь свою структуру и ставишь в ней сундуки, бочки, шалкеры, эндер-сундуки (находятся сами). Она появляется по миру, контейнеры открываются секретным ключом, после открытия всех постройка исчезает.";
       this.menu(
          p,
          "Создать ивент",
          info,
-         Arrays.asList("Обычный ивент", "Вечный сундук", "Вечный блок", "§6Постройка по миру (своя структура + ключ)", "§bВечная структура (регенерация)", "Назад"),
+         Arrays.asList("Обычный ивент", "Вечный сундук", "Вечный блок", "§6Постройка по миру (своя структура + ключ)", "§bЗона регенерации", "Назад"),
          i -> {
             switch (i) {
                case 0:
@@ -336,13 +341,13 @@ public class Gui {
    private void createRegen(Player p) {
       this.custom(
          p,
-         "Вечная структура",
+         "Зона регенерации",
          els(
             new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "шахта", ""),
             new ElementInput("Восстанавливать каждые (300, 5m, 1h)", "5m", "300")
          ),
          r -> {
-            String nm = this.pickName(p, in(r, 0), "структура");
+            String nm = this.pickName(p, in(r, 0), "зона");
             if (nm != null) {
                EventData d = new EventData(nm);
                d.eternal = true;
@@ -361,13 +366,128 @@ public class Gui {
                this.pl.events.put(nm, d);
                this.save(d);
                if (this.pl.sels.containsKey(p.getName())) {
-                  String res = this.pl.saveStructure(p, d);
-                  p.sendMessage("§6[Event] §f" + res);
+                  this.setZone(p, d);
+               } else {
+                  p.sendMessage("§6[Event] §fЗона создана. Возьми топор, выдели зону (ЛКМ - точка 1, ПКМ - точка 2) и нажми «Задать зону из выделения».");
+                  this.regenWizard(p, d);
                }
-
-               p.sendMessage("§6[Event] §fВечная структура создана. Выдели область топором → «Структура» → «Сохранить из выделения», потом «Запустить». Сундуки внутри + лут = вечные сундуки.");
-               this.event(p, d);
             }
+         }
+      );
+   }
+
+   /** Зона регенерации: снимок выделения + запуск. Старая зона перед этим откатывается. */
+   private void setZone(Player p, EventData d) {
+      boolean was = this.pl.isRunning(d);
+      if (was) {
+         this.pl.stopAll(d);
+      }
+
+      String res = this.pl.saveStructure(p, d);
+      boolean ok = res.startsWith("§a");
+      p.sendMessage("§6[Event] §f" + res.replace("Постройка сохранена", "Зона сохранена"));
+      if ((ok || was) && d.hasStructure) {
+         String err = this.pl.start(d, d.delay);
+         p.sendMessage("§6[Event] §f" + (err == null
+            ? "Зона работает: всё, что сломают или поставят, вернётся к снимку каждые §e" + ActiveEvent.fmt((long)d.regenEvery)
+            : "§c" + err));
+      }
+
+      this.regenWizard(p, d);
+   }
+
+   public void regenWizard(Player p, EventData d) {
+      boolean run = this.pl.isRunning(d);
+      long left = this.pl.regen.secondsLeft(d);
+      String size = "не задана";
+      if (d.hasStructure) {
+         Structure st = Structure.load(this.pl.structFile(d.name));
+         size = st == null ? "не читается" : st.sx + "x" + st.sy + "x" + st.sz + " в мире " + d.world + ", от " + d.ox + " " + d.oy + " " + d.oz;
+      }
+
+      String info = "§7Зона: §f" + size
+         + "\n§7Выделение топором: §f" + this.pl.selStatus(p)
+         + "\n§7Состояние: " + (run ? "§aработает" : "§cвыключена")
+         + "\n§7Восстановление каждые: §f" + ActiveEvent.fmt((long)d.regenEvery)
+         + "  §7предупреждение за: §f" + d.regenWarn + " сек."
+         + (left >= 0L ? "\n§7До восстановления: §f" + ActiveEvent.fmt(left) + "  §7изменено блоков: §f" + this.pl.regen.dirtyCount(d) : "")
+         + "\n§7Лут: " + (hasLoot(d) ? "§aнаборов " + d.sets.size() + " §7(сундуки в зоне: §f" + d.points.size() + "§7)" : "§7не нужен, если в зоне нет сундуков");
+      this.menu(
+         p,
+         "§lЗона: " + d.name,
+         info,
+         Arrays.asList(
+            "§21. Задать зону из выделения",
+            "§61. Выдать топор выделения",
+            run ? "§cОстановить зону" : "§aЗапустить зону",
+            "Восстановить прямо сейчас",
+            "Интервал и предупреждение",
+            "Лут сундуков в зоне",
+            "Все настройки ивента",
+            "§4Удалить зону",
+            "Назад"
+         ),
+         i -> {
+            switch (i) {
+               case 0:
+                  this.setZone(p, d);
+                  break;
+               case 1:
+                  this.pl.giveWand(p);
+                  break;
+               case 2:
+                  if (run) {
+                     this.pl.stopAll(d);
+                     p.sendMessage("§6[Event] §fЗона остановлена, блоки возвращены к снимку");
+                  } else {
+                     String err = this.pl.start(d, d.delay);
+                     p.sendMessage("§6[Event] §f" + (err == null ? "Зона запущена" : "§c" + err));
+                  }
+
+                  this.regenWizard(p, d);
+                  break;
+               case 3:
+                  String er = this.pl.regen.now(d);
+                  p.sendMessage("§6[Event] §f" + (er == null ? "Восстановление пошло" : "§c" + er));
+                  this.regenWizard(p, d);
+                  break;
+               case 4:
+                  this.regenForm(p, d);
+                  break;
+               case 5:
+                  this.loot(p, d);
+                  break;
+               case 6:
+                  this.event(p, d);
+                  break;
+               case 7:
+                  this.confirmDelete(p, d);
+                  break;
+               default:
+                  this.main(p);
+            }
+         }
+      );
+   }
+
+   private void regenForm(Player p, EventData d) {
+      this.custom(
+         p,
+         "Зона: " + d.name,
+         els(
+            new ElementInput("Восстанавливать каждые (300, 5m, 1h)", "5m", String.valueOf(d.regenEvery)),
+            new ElementInput("Предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn))
+         ),
+         r -> {
+            int re = EventsPlugin.parseTime(in(r, 0));
+            if (re > 0) {
+               d.regenEvery = Math.max(10, re);
+            }
+
+            d.regenWarn = Math.max(0, inum(in(r, 1), d.regenWarn));
+            this.save(d);
+            p.sendMessage("§6[Event] §fСохранено. Новый интервал сработает после следующего восстановления.");
+            this.regenWizard(p, d);
          }
       );
    }
@@ -530,7 +650,7 @@ public class Gui {
          items += s.items.size();
       }
 
-      String mode = d.eternal ? (blk ? "вечный: респавнящийся блок" : (d.isRegen() ? "вечная структура с регенерацией" : "вечный сундук с лутом")) : (raid ? "постройка по миру (нужен ключ)" : "обычный");
+      String mode = d.eternal ? (blk ? "вечный: респавнящийся блок" : (d.isRegen() ? "зона регенерации" : "вечный сундук с лутом")) : (raid ? "постройка по миру (нужен ключ)" : "обычный");
       String timing;
       if (d.isRegen()) {
          long left = this.pl.regen.secondsLeft(d);
@@ -650,6 +770,108 @@ public class Gui {
       );
    }
 
+   private static String launchLabel(EventsPlugin pl, EventData d) {
+      boolean on;
+      String kind;
+      if (d.eternal) {
+         on = pl.isRunning(d);
+         kind = d.isRegen() ? "зона" : "вечный";
+      } else if (d.raid) {
+         on = pl.isRunning(d);
+         kind = "постройка";
+      } else {
+         on = d.auto;
+         kind = "ценность " + d.rarity;
+      }
+
+      return (on ? "§2[ВКЛ] §r" : "§4[ВЫКЛ] §r") + "§l" + d.name + " §r§7(" + kind + ")";
+   }
+
+   /** Запуск ивентов: вкл/выкл каждого ивента и накат (авто-спавн раз в N времени с учётом редкости). */
+   public void launcher(Player p) {
+      List<EventData> list = new ArrayList<>(this.pl.events.values());
+      AutoSpawn au = this.pl.auto;
+      String info = "§7Накат: "
+         + (au.running ? "§aвключён §7(следующий через §f" + ActiveEvent.fmt(au.secondsLeft()) + "§7)" : "§cвыключен")
+         + "\n§7Новый ивент каждые: §f" + ActiveEvent.fmt((long)au.interval)
+         + "\n§7Одновременно идёт не больше: §f" + au.maxActive
+         + "§7, редких (ценность от §f" + au.rareFrom + "§7) не больше: §f" + au.maxRare
+         + "\n§7В накате ивентов, готовых к запуску: §f" + au.readyCount()
+         + "\n§7Чем выше ценность мистика, тем реже он выпадает. Нажми на ивент, чтобы включить или выключить: у обычных - участие в накате, у вечных, зон и построек - запуск и остановка.";
+      List<String> b = new ArrayList<>();
+      for (EventData d : list) {
+         b.add(launchLabel(this.pl, d));
+      }
+
+      b.add(au.running ? "§c■ Остановить накат" : "§a▶ Накатать ивенты");
+      b.add("Настройки наката (как часто, лимиты)");
+      b.add("Назад");
+      this.menu(p, "§lЗапуск ивентов", info, b, i -> {
+         int n = list.size();
+         if (i < n) {
+            EventData d = list.get(i);
+            if (d.eternal || d.raid) {
+               if (this.pl.isRunning(d)) {
+                  this.pl.stopAll(d);
+                  p.sendMessage(EventsPlugin.P + "Остановлено: §e" + d.name);
+               } else {
+                  String err = this.pl.start(d, d.delay);
+                  p.sendMessage(EventsPlugin.P + (err == null ? "Запущено: §e" + d.name : "§c" + d.name + ": " + err));
+               }
+            } else {
+               d.auto = !d.auto;
+               this.save(d);
+               p.sendMessage(EventsPlugin.P + "§e" + d.name + (d.auto ? " §aвключён в накат" : " §cвыключен из наката"));
+            }
+
+            this.launcher(p);
+         } else if (i == n) {
+            if (au.running) {
+               au.stop();
+               p.sendMessage(EventsPlugin.P + "Накат остановлен, уже идущие ивенты доиграют");
+            } else if (au.readyCount() == 0) {
+               p.sendMessage(EventsPlugin.P + "§cНет подходящих ивентов: включи обычный ивент, у него должны быть точка и лут");
+            } else {
+               au.start(true);
+               p.sendMessage(EventsPlugin.P + "Накат запущен: в пуле §e" + au.readyCount() + "§f, дальше новый ивент каждые §e" + ActiveEvent.fmt((long)au.interval));
+            }
+
+            this.launcher(p);
+         } else if (i == n + 1) {
+            this.autoSettings(p);
+         } else {
+            this.main(p);
+         }
+      });
+   }
+
+   private void autoSettings(Player p) {
+      AutoSpawn au = this.pl.auto;
+      this.custom(
+         p,
+         "Настройки наката",
+         els(
+            new ElementInput("Как часто запускать новый ивент (10m, 1h, 90)", "10m", String.valueOf(au.interval)),
+            new ElementInput("Сколько обычных ивентов может идти одновременно", "3", String.valueOf(au.maxActive)),
+            new ElementInput("Редкими считать ивенты с ценностью от (1–100)", "70", String.valueOf(au.rareFrom)),
+            new ElementInput("Сколько редких может идти одновременно (0 = не запускать редких)", "1", String.valueOf(au.maxRare))
+         ),
+         r -> {
+            int iv = EventsPlugin.parseTime(in(r, 0));
+            if (iv > 0) {
+               au.interval = Math.max(10, iv);
+            }
+
+            au.maxActive = Math.max(1, Math.min(50, inum(in(r, 1), au.maxActive)));
+            au.rareFrom = EventData.clampRarity(inum(in(r, 2), au.rareFrom));
+            au.maxRare = Math.max(0, Math.min(50, inum(in(r, 3), au.maxRare)));
+            au.applied();
+            p.sendMessage(EventsPlugin.P + "Сохранено: каждые §e" + ActiveEvent.fmt((long)au.interval) + "§f, одновременно §e" + au.maxActive + "§f, редких §e" + au.maxRare);
+            this.launcher(p);
+         }
+      );
+   }
+
    private void confirmDelete(Player p, EventData d) {
       this.menu(p, "Удалить " + d.name + "?", "Ивент и его структура будут удалены безвозвратно.", Arrays.asList("§4Да, удалить", "Отмена"), i -> {
          if (i == 0) {
@@ -683,14 +905,15 @@ public class Gui {
             new ElementToggle("Завершать, когда всё забрали", d.finishWhenEmpty),
             new ElementToggle("Объявлять в чат", d.announce),
             new ElementToggle("Вечный ивент (стоит всегда, без объявлений)", d.eternal),
-            new ElementDropdown("Вид вечного ивента", Arrays.asList("Сундук с лутом", "Респавнящийся блок", "Структура с регенерацией"), Math.max(0, Math.min(2, d.mode))),
+            new ElementDropdown("Вид вечного ивента", Arrays.asList("Сундук с лутом", "Респавнящийся блок", "Зона регенерации"), Math.max(0, Math.min(2, d.mode))),
             new ElementInput("Блок: сколько ударов нужно сломать", "5", String.valueOf(d.hits)),
             new ElementInput("Блок: через сколько вернётся (60, 5m)", "", String.valueOf(d.respawn)),
             new ElementInput("Блок: что стоит, пока он восстанавливается (0 = воздух, 7 = бедрок)", "7", String.valueOf(d.replaceId)),
-            new ElementInput("Структура: восстанавливать каждые (300, 5m, 1h)", "5m", String.valueOf(d.regenEvery)),
-            new ElementInput("Структура: предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn)),
+            new ElementInput("Зона: восстанавливать каждые (300, 5m, 1h)", "5m", String.valueOf(d.regenEvery)),
+            new ElementInput("Зона: предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn)),
             new ElementToggle("Табло этого ивента в углу экрана", d.hud),
-            new ElementInput("Ценность мистика (1–100): выше = реже при автозапуске", "20", String.valueOf(d.rarity))
+            new ElementInput("Ценность мистика (1–100): выше = реже при автозапуске", "20", String.valueOf(d.rarity)),
+            new ElementToggle("Входит в накат («Запуск ивентов»)", d.auto)
          ),
          r -> {
             boolean wasRegen = d.isRegen();
@@ -739,6 +962,7 @@ public class Gui {
             d.regenWarn = Math.max(0, inum(in(r, 14), d.regenWarn));
             d.hud = r.getToggleResponse(15);
             d.rarity = EventData.clampRarity(inum(in(r, 16), d.rarity));
+            d.auto = r.getToggleResponse(17);
             this.save(d);
             if (wasRegen && !d.isRegen()) {
                this.pl.regen.stop(d, false);
@@ -1155,7 +1379,7 @@ public class Gui {
    }
 
    private void structure(Player p, EventData d) {
-      String info = "Выдели территорию топором (ЛКМ — точка 1, ПКМ — точка 2). Для неровной пещеры выдели одну зону и нажми «Выделить пещеру по контуру». Воздух внутри сохраняется. У вечных сундука и блока структура не используется, у «Вечной структуры» это и есть восстанавливаемая область.\n§7Выделение: §f"
+      String info = "Выдели территорию топором (ЛКМ — точка 1, ПКМ — точка 2). Для неровной пещеры выдели одну зону и нажми «Выделить пещеру по контуру». Воздух внутри сохраняется. У вечных сундука и блока структура не используется, у «Зоны регенерации» это и есть восстанавливаемая область.\n§7Выделение: §f"
          + this.pl.selStatus(p)
          + "\n§7Сейчас: §f"
          + (d.hasStructure ? "есть (контейнеров: " + d.points.size() + ")" : "нет")

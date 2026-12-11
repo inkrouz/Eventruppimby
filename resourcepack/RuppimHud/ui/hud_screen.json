@@ -25,7 +25,7 @@
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
-            0,
+            9,
             4
           ],
           "alpha": "@hud.anim_actionbar_text_alpha_out",
@@ -53,7 +53,7 @@
           "layer": 31,
           "shadow": true,
           "offset": [
-            -2,
+            7,
             6
           ],
           "text_alignment": "right",

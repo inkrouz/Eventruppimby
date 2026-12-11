@@ -34,7 +34,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Вечная структура с регенерацией (режим вечного ивента 2).
+ * Зона регенерации (режим вечного ивента 2).
  * Снимок области хранится в structures/<имя>.evs. Игроки могут ломать и ставить блоки,
  * а раз в N секунд область возвращается к снимку.
  *
@@ -105,7 +105,7 @@ public final class Regen implements Listener {
          return null;
       }
       if (!d.hasStructure) {
-         return "Сначала сохрани структуру: выдели топором и нажми «Структура» → «Сохранить»";
+         return "Сначала задай зону: выдели топором и нажми «Задать зону из выделения»";
       }
       Structure st = Structure.load(this.pl.structFile(d.name));
       if (st == null) {
@@ -148,7 +148,7 @@ public final class Regen implements Listener {
    public String now(EventData d) {
       Zone z = this.zones.get(d.name);
       if (z == null) {
-         return "Структура не запущена";
+         return "Зона не запущена";
       }
       if (z.running) {
          return "Регенерация уже идёт";
@@ -187,7 +187,7 @@ public final class Regen implements Listener {
          if (!z.warned && warn > 0 && left <= warn * 1000L && left > 0) {
             z.warned = true;
             if (!z.dirty.isEmpty()) {
-               this.notifyNear(z, this.msg("regen.messages.warn", "§eСтруктура §f{title} §eвосстановится через §f{sec} сек.").replace("{sec}", String.valueOf(warn)));
+               this.notifyNear(z, this.msg("regen.messages.warn", "§eЗона §f{title} §eвосстановится через §f{sec} сек.").replace("{sec}", String.valueOf(warn)));
             }
          }
          if (left <= 0) {
@@ -265,7 +265,7 @@ public final class Regen implements Listener {
       }
       this.unstuck(z);
       if (z.changed > 0) {
-         this.notifyNear(z, this.msg("regen.messages.done", "§aСтруктура §f{title} §aвосстановлена"));
+         this.notifyNear(z, this.msg("regen.messages.done", "§aЗона §f{title} §aвосстановлена"));
       }
       this.schedule(z);
    }

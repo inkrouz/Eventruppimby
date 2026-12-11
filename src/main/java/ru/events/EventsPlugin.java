@@ -62,6 +62,7 @@ public class EventsPlugin extends PluginBase implements Listener {
 
    Decay decay;
    Regen regen;
+   AutoSpawn auto;
    final Hud hud = new Hud();
 
    public void onEnable() {
@@ -75,6 +76,7 @@ public class EventsPlugin extends PluginBase implements Listener {
 
       this.temp = new TempBlocks(this);
       this.gui = new Gui(this);
+      this.auto = new AutoSpawn(this);
       this.loadEvents();
       this.recoverBackups();
       this.getServer().getPluginManager().registerEvents(this, this);
@@ -925,6 +927,13 @@ public class EventsPlugin extends PluginBase implements Listener {
       }
 
       FakeChest.sweep(this);
+      if (this.auto != null) {
+         try {
+            this.auto.tick();
+         } catch (Exception ex) {
+            this.getLogger().error("auto", ex);
+         }
+      }
 
       for (ActiveEvent ev : new ArrayList<>(this.active.values())) {
          try {
@@ -1778,12 +1787,32 @@ public class EventsPlugin extends PluginBase implements Listener {
                case "regen":
                   EventData dr = this.byArgs(a, 1, end);
                   if (dr == null || !dr.isRegen()) {
-                     s.sendMessage("§6[Event] §f§c/event regen <имя> - восстановить вечную структуру прямо сейчас");
+                     s.sendMessage("§6[Event] §f§c/event regen <имя> - восстановить зону регенерации прямо сейчас");
                      return true;
                   }
 
                   String er = this.regen.now(dr);
                   s.sendMessage("§6[Event] §f" + (er == null ? "Регенерация запущена" : "§c" + er));
+                  return true;
+               case "auto":
+                  String sub = a.length > 1 ? a[1].toLowerCase() : "";
+                  if (sub.equals("start")) {
+                     if (this.auto.readyCount() == 0) {
+                        s.sendMessage("§6[Event] §f§cНет подходящих ивентов: нужны обычный ивент с точкой и лутом, включённый в накат");
+                     } else {
+                        this.auto.start(true);
+                        s.sendMessage("§6[Event] §fНакат запущен, дальше каждые §e" + ActiveEvent.fmt((long)this.auto.interval));
+                     }
+                  } else if (sub.equals("stop")) {
+                     this.auto.stop();
+                     s.sendMessage("§6[Event] §fНакат остановлен");
+                  } else if (sub.equals("now")) {
+                     String res = this.auto.spawnOne();
+                     s.sendMessage("§6[Event] §f" + (res == null ? "Ивент запущен" : "§c" + res));
+                  } else {
+                     s.sendMessage("§6[Event] §fНакат: " + (this.auto.running ? "§aвключён §f(след. через " + ActiveEvent.fmt(this.auto.secondsLeft()) + ")" : "§cвыключен")
+                        + "§f. /event auto start|stop|now");
+                  }
                   return true;
                case "reload":
                   this.reloadConfig();
@@ -1793,7 +1822,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                   return true;
                default:
                   s.sendMessage(
-                     "§6[Event] §f/event - меню, /event pos1, /event pos2, /event seladd [box], /event selclear, /event save <имя>, /event holo <имя> [reset], /event start|stop <имя> [время], /event key <имя> [кол-во], /event where, /event tp [имя], /event regen <имя>, /event list, /event wand, /event clean [радиус], /event reload"
+                     "§6[Event] §f/event - меню, /event pos1, /event pos2, /event seladd [box], /event selclear, /event save <имя>, /event holo <имя> [reset], /event start|stop <имя> [время], /event key <имя> [кол-во], /event where, /event tp [имя], /event regen <имя>, /event auto [start|stop|now], /event list, /event wand, /event clean [радиус], /event reload"
                   );
                   return true;
             }
