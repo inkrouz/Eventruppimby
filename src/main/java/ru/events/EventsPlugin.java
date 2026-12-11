@@ -486,9 +486,16 @@ public class EventsPlugin extends PluginBase implements Listener {
          return;
       }
       if (!"classic".equalsIgnoreCase(this.getConfig().getString("hud.style", "panel"))) {
-         // как на NeverTime: фиолетовое название («(редкость)» оранжевая) и золотые X, Z
-         String title = "§5" + l[0].replaceAll("§.", "").trim().replaceFirst("\\(([^()]*)\\)$", "§f(§6$1§f)");
-         String coords = l[1].replaceFirst("^(?:§.)*(?:X: )?(?:§.)*(-?\\d+),?\\s+(?:§.)*(?:Y: )?(?:§.)*-?\\d+,?\\s+(?:§.)*(?:Z: )?(?:§.)*(-?\\d+)", "§6$1, $2").trim();
+         // название и координаты X, Z; цвета берутся из config.yml, свои цвета в тексте не трогаются
+         String title = l[0].trim();
+         if (!title.isEmpty() && !title.contains("§")) {
+            String rarity = hudColor(this.getConfig().getString("hud.rarity-color", "&6"));
+            title = hudColor(this.getConfig().getString("hud.title-color", "&5"))
+               + title.replaceFirst("\\(([^()]*)\\)$", "§f(" + rarity + "$1§f)");
+         }
+         // старый вид «X: 1 Y: 2 Z: 3» превращается в «1, 3», любая другая строка line2 выводится как написана
+         String coords = l[1].replaceFirst("^(?:§.)*X: (?:§.)*(-?\\d+)\\s+(?:§.)*Y: (?:§.)*-?\\d+\\s+(?:§.)*Z: (?:§.)*(-?\\d+)",
+            hudColor(this.getConfig().getString("hud.coords-color", "&6")) + "$1, $2").trim();
          out.add(title);
          out.add(coords);
          return;

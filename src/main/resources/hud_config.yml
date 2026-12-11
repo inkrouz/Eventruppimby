@@ -14,6 +14,10 @@ hud:
   # panel - тёмная панель как на NeverTime: переливающееся название, «Статус», «Координаты»
   # classic - старые две строки (название и координаты)
   style: panel
+  # цвета табло (& или §); если в самом названии уже есть цвета, используются они
+  title-color: "&5"
+  rarity-color: "&6"
+  coords-color: "&6"
   # название с градиентом по буквам и переливом; палитры: purple, gold, aqua, red, green
   title-gradient: true
   title-palette: purple

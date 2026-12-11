@@ -4,26 +4,64 @@
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -3,
+      -18,
       4
     ],
     "size": [
-      "100%c + 4px",
+      "180%c + 4px",
       "100%c + 3px"
     ],
-    "$actionbar_text_background_alpha": 0.5
+    "$actionbar_text_background_alpha": 0.5,
+    "controls": [
+      {
+        "actionbar_message": {
+          "type": "label",
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "color": "$tool_tip_text",
+          "layer": 31,
+          "shadow": true,
+          "font_scale_factor": 1.15,
+          "alpha": "@hud.anim_actionbar_text_alpha_out",
+          "text": "$actionbar_text",
+          "localize": false,
+          "enable_profanity_filter": true
+        }
+      }
+    ]
   },
   "hud_tip_text": {
     "anchor_from": "top_right",
     "anchor_to": "top_right",
     "offset": [
-      -3,
-      21
+      -18,
+      22
     ],
     "size": [
       "100%c + 4px",
       "100%c + 3px"
     ],
-    "$item_text_background_alpha": 0.5
+    "$item_text_background_alpha": 0.5,
+    "controls": [
+      {
+        "item_text_label": {
+          "type": "label",
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "color": "$tool_tip_text",
+          "layer": 31,
+          "shadow": true,
+          "font_scale_factor": 0.8,
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "text": "#text",
+          "bindings": [
+            {
+              "binding_name": "#tip_text",
+              "binding_name_override": "#text"
+            }
+          ]
+        }
+      }
+    ]
   }
 }
