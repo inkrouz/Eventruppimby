@@ -1,15 +1,5 @@
 {
   "namespace": "hud",
-  "ruppim_event_plate": {
-    "type": "image",
-    "texture": "textures/ui/ruppim_event_plate",
-    "size": [
-      "100%c + 10px",
-      "100%c + 4px"
-    ],
-    "anchor_from": "top_right",
-    "anchor_to": "top_right"
-  },
   "hud_actionbar_text": {
     "type": "panel",
     "size": [
@@ -24,9 +14,18 @@
     ],
     "controls": [
       {
-        "event@hud.ruppim_event_plate": {
+        "event": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "fill": true,
+          "size": [
+            "100%c + 10px",
+            "100%c + 4px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
           "offset": [
-            -2,
+            0,
             4
           ],
           "alpha": "@hud.anim_actionbar_text_alpha_out",
@@ -34,13 +33,13 @@
             {
               "event_label": {
                 "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
+                "anchor_from": "right_middle",
+                "anchor_to": "right_middle",
                 "color": "$tool_tip_text",
                 "layer": 31,
                 "shadow": true,
-                "offset": [0, 0],
-                "text_alignment": "center",
+                "offset": [-5, 0],
+                "text_alignment": "right",
                 "font_scale_factor": 1.0,
                 "alpha": "@hud.anim_actionbar_text_alpha_out",
                 "text": "$actionbar_text",
@@ -66,7 +65,16 @@
     ],
     "controls": [
       {
-        "event@hud.ruppim_event_plate": {
+        "event": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "fill": true,
+          "size": [
+            "100%c + 10px",
+            "100%c + 4px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
           "offset": [
             -2,
             22
