@@ -17,9 +17,10 @@
         "event": {
           "type": "image",
           "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
           "size": [
-            "100%c + 2px",
-            "100%c + 4px"
+            "100%cm + 4px",
+            "100%cm + 4px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
@@ -38,9 +39,10 @@
                 "layer": 31,
                 "shadow": true,
                 "offset": [
-                  -1,
+                  -2,
                   0
                 ],
+                "text_alignment": "right",
                 "font_scale_factor": 1.0,
                 "alpha": "@hud.anim_actionbar_text_alpha_out",
                 "text": "$actionbar_text",
@@ -69,14 +71,15 @@
         "event": {
           "type": "image",
           "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
           "size": [
-            "100%c + 4px",
-            "100%c + 4px"
+            "100%cm + 4px",
+            "100%cm + 4px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
-            -2,
+            0,
             22
           ],
           "alpha": "@hud.anim_item_name_text_alpha_out",
@@ -104,6 +107,7 @@
                   -2,
                   0
                 ],
+                "text_alignment": "right",
                 "font_scale_factor": 1.0,
                 "alpha": "@hud.anim_item_name_text_alpha_out",
                 "text": "#text",
