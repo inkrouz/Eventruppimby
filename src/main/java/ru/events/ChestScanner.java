@@ -12,6 +12,9 @@ public class ChestScanner {
       Map<String, int[]> cells = new LinkedHashMap<>();
 
       for (int i = 0; i < s.count(); i++) {
+         if (!s.includes(i)) {
+            continue;
+         }
          int id = s.id(i);
          int kind = EventPoint.kindOf(id);
          if (kind != 0) {

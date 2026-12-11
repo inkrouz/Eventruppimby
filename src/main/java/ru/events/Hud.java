@@ -30,7 +30,20 @@ public final class Hud {
 
    /** убирает пробелы и пустые цветовые коды по краям, иначе текст съезжает от центра плашки */
    private static String trim(String s) {
-      return s.replaceAll("^\\s+|(?:\\s|§.)+$", "");
+      String text = s.replaceFirst("(?:\\s|§.)+$", "");
+      int i = 0;
+      StringBuilder style = new StringBuilder();
+      while (i < text.length()) {
+         if (Character.isWhitespace(text.charAt(i))) {
+            i++;
+         } else if (text.charAt(i) == '§' && i + 1 < text.length()) {
+            style.append(text, i, i + 2);
+            i += 2;
+         } else {
+            break;
+         }
+      }
+      return i == text.length() ? "" : style.toString() + text.substring(i);
    }
 
    /**

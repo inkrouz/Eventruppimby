@@ -83,7 +83,7 @@ public final class Regen implements Listener {
       }
 
       boolean contains(Level l, int x, int y, int z) {
-         return l == this.lv && x >= this.x1 && x <= this.x2 && y >= this.y1 && y <= this.y2 && z >= this.z1 && z <= this.z2;
+         return l == this.lv && this.st.contains(x - this.x1, y - this.y1, z - this.z1);
       }
 
       /** индекс в снимке: обход при захвате y -> x -> z */
@@ -111,7 +111,7 @@ public final class Regen implements Listener {
       if (st == null) {
          return "Не удалось прочитать структуру";
       }
-      if (st.world == null || st.world.isEmpty()) {
+      if (d.hasOrigin && !d.world.isEmpty()) {
          st.world = d.world;
          st.ox = d.ox;
          st.oy = d.oy;
@@ -293,6 +293,9 @@ public final class Regen implements Listener {
 
    /** вернуть один блок к снимку; true - если блок реально поменялся */
    private boolean put(Zone z, int i) {
+      if (!z.st.includes(i)) {
+         return false;
+      }
       int x = z.x1 + z.st.rx(i);
       int y = z.y1 + z.st.ry(i);
       int zz = z.z1 + z.st.rz(i);

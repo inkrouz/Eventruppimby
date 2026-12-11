@@ -12,6 +12,7 @@ public class EventData {
    public String place = "";
    public String world = "";
    public int duration = 300;
+   public int rarity = 20;
    public int delay = 60;
    public boolean hasOrigin;
    public boolean hasStructure;
@@ -69,6 +70,10 @@ public class EventData {
       return this.eternal && this.mode == 2;
    }
 
+   static int clampRarity(int rarity) {
+      return Math.max(1, Math.min(100, rarity));
+   }
+
    public static EventData load(File f) {
       Config c = new Config(f, 2);
       String n = c.getString("name", null);
@@ -80,6 +85,7 @@ public class EventData {
          d.place = c.getString("place", "");
          d.world = c.getString("world", "");
          d.duration = c.getInt("duration", 300);
+         d.rarity = clampRarity(c.getInt("rarity", 20));
          d.delay = c.getInt("delay", 60);
          d.hasOrigin = c.getBoolean("hasOrigin", false);
          d.hasStructure = c.getBoolean("hasStructure", false);
@@ -194,6 +200,7 @@ public class EventData {
       c.set("place", this.place);
       c.set("world", this.world);
       c.set("duration", this.duration);
+      c.set("rarity", this.rarity);
       c.set("delay", this.delay);
       c.set("hasOrigin", this.hasOrigin);
       c.set("hasStructure", this.hasStructure);

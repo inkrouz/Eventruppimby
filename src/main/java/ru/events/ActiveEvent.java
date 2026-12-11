@@ -131,12 +131,7 @@ public class ActiveEvent {
    public boolean inside(Level l, int x, int y, int z) {
       return this.st != null
          && l == this.level
-         && x >= this.ox
-         && x < this.ox + this.st.sx
-         && y >= this.oy
-         && y < this.oy + this.st.sy
-         && z >= this.oz
-         && z < this.oz + this.st.sz;
+         && this.st.contains(x - this.ox, y - this.oy, z - this.oz);
    }
 
    public boolean protects(Level l, int x, int y, int z) {

@@ -34,6 +34,7 @@ import java.io.File;
 import java.net.URLEncoder;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -44,6 +45,7 @@ import java.util.regex.Pattern;
 
 public class EventsPlugin extends PluginBase implements Listener {
    static final String P = "§6[Event] §f";
+   static final int MAX_STRUCTURE_BLOCKS = 300_000;
    static final String WAND_NAME = "§6Event Wand";
    public final Map<String, ActiveEvent> active = new HashMap<>();
    public final Map<String, EventData> events = new LinkedHashMap<>();
@@ -750,11 +752,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                ev.testLifeMs = (long)Math.max(30, this.getConfig().getInt("raid-test-life", 600)) * 1000L;
             }
 
-            Structure bk = Structure.capture(lv, ox, oy, oz, ox + st.sx - 1, oy + st.sy - 1, oz + st.sz - 1);
-            bk.world = lv.getName();
-            bk.ox = ox;
-            bk.oy = oy;
-            bk.oz = oz;
+            Structure bk = Structure.captureBackup(lv, ox, oy, oz, st);
 
             try {
                bk.save(this.backupFile(ev.instKey));
@@ -773,7 +771,8 @@ public class EventsPlugin extends PluginBase implements Listener {
                this.raidNext.put(d.name, System.currentTimeMillis() + (long)Math.max(30, d.raidInterval) * 1000L);
             }
 
-            st.placeAsync(this, lv, ox, oy, oz, this.getConfig().getInt("blocks-per-tick", 4000), () -> {
+            st.placeAsync(this, lv, ox, oy, oz, this.getConfig().getInt("blocks-per-tick", 4000),
+               () -> ev.state == ActiveEvent.State.PLACING, () -> {
                try {
                   ev.onPlaced(0);
                } catch (Exception var4x) {
@@ -892,11 +891,7 @@ public class EventsPlugin extends PluginBase implements Listener {
             ev.onPlaced(delaySec);
             return null;
          } else {
-            Structure bk = Structure.capture(lv, ox, oy, oz, ox + st.sx - 1, oy + st.sy - 1, oz + st.sz - 1);
-            bk.world = lv.getName();
-            bk.ox = ox;
-            bk.oy = oy;
-            bk.oz = oz;
+            Structure bk = Structure.captureBackup(lv, ox, oy, oz, st);
 
             try {
                bk.save(this.backupFile(ev.instKey));
@@ -906,7 +901,8 @@ public class EventsPlugin extends PluginBase implements Listener {
 
             ev.backup = bk;
             this.active.put(ev.instKey, ev);
-            st.placeAsync(this, lv, ox, oy, oz, this.getConfig().getInt("blocks-per-tick", 4000), () -> {
+            st.placeAsync(this, lv, ox, oy, oz, this.getConfig().getInt("blocks-per-tick", 4000),
+               () -> ev.state == ActiveEvent.State.PLACING, () -> {
                try {
                   ev.onPlaced(delaySec);
                } catch (Exception var5x) {
@@ -963,13 +959,37 @@ public class EventsPlugin extends PluginBase implements Listener {
       if (!key.equals(this.lastMinute)) {
          this.lastMinute = key;
 
-         for (EventData dx : this.events.values()) {
-            if (!dx.eternal && dx.times.contains(key) && (dx.raid || !this.hasInstances(dx))) {
-               String err = this.start(dx, dx.delay);
-               if (err != null) {
-                  this.getLogger().warning(dx.name + ": " + err);
-               }
+         List<EventData> mystics = new ArrayList<>();
+         for (EventData d : this.events.values()) {
+            if (d.eternal || !d.times.contains(key)) {
+               continue;
             }
+            if (d.raid) {
+               String err = this.start(d, d.delay);
+               if (err != null) {
+                  this.getLogger().warning(d.name + ": " + err);
+               }
+            } else if (!this.hasInstances(d) && !d.points.isEmpty() && hasLoot(d)) {
+               mystics.add(d);
+            }
+         }
+         // Для одного времени запуска выбираем ровно один доступный мистик по весу.
+         while (!mystics.isEmpty()) {
+            int total = 0;
+            for (EventData d : mystics) {
+               total += 101 - d.rarity;
+            }
+            int roll = ThreadLocalRandom.current().nextInt(total);
+            int i = 0;
+            while ((roll -= 101 - mystics.get(i).rarity) >= 0) {
+               i++;
+            }
+            EventData d = mystics.remove(i);
+            String error = this.start(d, d.delay);
+            if (error == null) {
+               break;
+            }
+            this.getLogger().warning(d.name + ": " + error);
          }
       }
    }
@@ -1103,12 +1123,29 @@ public class EventsPlugin extends PluginBase implements Listener {
 
    public String selStatus(Player p) {
       EventsPlugin.Sel s = this.sels.get(p.getName());
-      return s != null && (s.a != null || s.b != null)
-         ? "точка 1: "
-            + (s.a == null ? "-" : s.a[0] + " " + s.a[1] + " " + s.a[2])
-            + ", точка 2: "
-            + (s.b == null ? "-" : s.b[0] + " " + s.b[1] + " " + s.b[2])
-         : "не выделена";
+      if (s == null || (s.a == null && s.b == null && s.parts.isEmpty())) {
+         return "не выделена";
+      }
+      return "частей: " + s.parts.size() + "; точка 1: " + posText(s.a) + ", точка 2: " + posText(s.b);
+   }
+
+   private static String posText(int[] pos) {
+      return pos == null ? "-" : pos[0] + " " + pos[1] + " " + pos[2];
+   }
+
+   public String addSelectionPart(Player p) {
+      Sel s = this.sels.get(p.getName());
+      if (s == null || s.a == null || s.b == null || !p.getLevel().getName().equals(s.world)) {
+         return "§cОтметь обе точки части в текущем мире";
+      }
+      s.parts.add(s.box());
+      s.a = null;
+      s.b = null;
+      return "§aЧасть добавлена, всего: " + s.parts.size() + ". Отметь следующую или сохрани структуру.";
+   }
+
+   public void clearSelection(Player p) {
+      this.sels.remove(p.getName());
    }
 
    public String setHoloHere(Player p, EventData d) {
@@ -1132,114 +1169,131 @@ public class EventsPlugin extends PluginBase implements Listener {
    }
 
    public String saveStructure(Player p, EventData d) {
-      EventsPlugin.Sel sel = this.sels.get(p.getName());
-      if (sel != null && sel.a != null && sel.b != null) {
-         if (!p.getLevel().getName().equals(sel.world)) {
-            return "§cТы в другом мире, чем выделение";
-         } else {
-            int x1 = Math.min(sel.a[0], sel.b[0]);
-            int x2 = Math.max(sel.a[0], sel.b[0]);
-            int y1 = Math.min(sel.a[1], sel.b[1]);
-            int y2 = Math.max(sel.a[1], sel.b[1]);
-            int z1 = Math.min(sel.a[2], sel.b[2]);
-            int z2 = Math.max(sel.a[2], sel.b[2]);
-            long vol = (long)(x2 - x1 + 1) * (long)(y2 - y1 + 1) * (long)(z2 - z1 + 1);
-            // у вечной структуры (регенерация) лимита нет; у остальных - max-structure-blocks (0 = без лимита)
-            int max = d.isRegen() ? 0 : this.getConfig().getInt("max-structure-blocks", 0);
-            Runtime rt = Runtime.getRuntime();
-            long freeMem = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory());
-            if (max > 0 && vol > (long)max) {
-               return "§cСлишком большая область: " + vol + " (макс. " + max + ", 0 в max-structure-blocks = без лимита)";
-            } else if (vol > 1_500_000_000L) {
-               return "§cОбласть слишком большая даже без лимита: " + vol + " блоков";
-            } else if (vol * 8L > freeMem - 256L * 1024 * 1024) {
-               return "§cНе хватит памяти сервера на снимок " + vol + " блоков (нужно ~" + (vol * 8L >> 20) + " МБ, свободно ~" + (freeMem >> 20) + " МБ)";
-            } else {
-               Structure st = Structure.capture(p.getLevel(), x1, y1, z1, x2, y2, z2);
-               st.world = sel.world;
-               st.ox = x1;
-               st.oy = y1;
-               st.oz = z1;
+      Sel sel = this.sels.get(p.getName());
+      if (sel == null || (sel.a == null && sel.parts.isEmpty()) || (sel.a == null) != (sel.b == null)) {
+         return "§cОтметь обе точки топором или /event pos1 и /event pos2; части добавляются через /event seladd";
+      }
+      if (!p.getLevel().getName().equals(sel.world)) {
+         return "§cТы в другом мире, чем выделение";
+      }
+      if (this.isRunning(d)) {
+         return "§cСначала останови ивент, потом сохрани новое выделение";
+      }
 
-               try {
-                  st.save(this.structFile(d.name));
-               } catch (Exception var27) {
-                  return "§cОшибка записи: " + var27.getMessage();
+      List<int[]> parts = new ArrayList<>(sel.parts);
+      if (sel.a != null) {
+         parts.add(sel.box());
+      }
+      int[] bounds = parts.get(0).clone();
+      for (int[] b : parts) {
+         for (int i = 0; i < 3; i++) {
+            bounds[i] = Math.min(bounds[i], b[i]);
+            bounds[i + 3] = Math.max(bounds[i + 3], b[i + 3]);
+         }
+      }
+      int x1 = bounds[0], y1 = bounds[1], z1 = bounds[2];
+      int x2 = bounds[3], y2 = bounds[4], z2 = bounds[5];
+      long sx = (long)x2 - x1 + 1, sy = (long)y2 - y1 + 1, sz = (long)z2 - z1 + 1;
+      if (sx * sy > Integer.MAX_VALUE / sz) {
+         return "§cГабариты снимка слишком велики. Уменьши выделение или сблизь его части.";
+      }
+      int vol = (int)(sx * sy * sz);
+      Runtime rt = Runtime.getRuntime();
+      long freeMem = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory());
+      if (vol * 8L + (parts.size() > 1 ? (vol + 7L) / 8 : 0) > freeMem / 2) {
+         return "§cСерверу не хватит памяти на снимок с такими габаритами.";
+      }
+
+      BitSet mask = null;
+      if (parts.size() > 1) {
+         mask = new BitSet(vol);
+         for (int[] b : parts) {
+            for (int y = b[1]; y <= b[4]; y++) {
+               for (int x = b[0]; x <= b[3]; x++) {
+                  int start = ((y - y1) * (int)sx + (x - x1)) * (int)sz;
+                  mask.set(start + (b[2] - z1), start + (b[5] - z1) + 1);
                }
-
-               double hAbsX = 0.0;
-               double hAbsY = 0.0;
-               double hAbsZ = 0.0;
-               boolean keepHolo = d.hasHolo && d.hasOrigin;
-               if (keepHolo) {
-                  hAbsX = (double)d.ox + d.holoRX;
-                  hAbsY = (double)d.oy + d.holoRY;
-                  hAbsZ = (double)d.oz + d.holoRZ;
-               }
-
-               d.world = sel.world;
-               d.hasOrigin = true;
-               d.hasStructure = true;
-               d.ox = x1;
-               d.oy = y1;
-               d.oz = z1;
-               if (keepHolo) {
-                  d.holoRX = hAbsX - (double)x1;
-                  d.holoRY = hAbsY - (double)y1;
-                  d.holoRZ = hAbsZ - (double)z1;
-               }
-
-               d.points.clear();
-               d.points.addAll(ChestScanner.scan(st));
-
-               for (EventPoint e : d.points) {
-                  if (EventPoint.isShulker(e.id)) {
-                     e.extra = facingOf(p.getLevel(), x1 + e.x, y1 + e.y, z1 + e.z);
-                  }
-               }
-
-               d.save(this.eventFile(d.name));
-               int chests = 0;
-               int barrels = 0;
-               int shulkers = 0;
-               int enders = 0;
-
-               for (EventPoint ex : d.points) {
-                  if (ex.kind == 1) {
-                     chests++;
-                  } else if (ex.kind == 3) {
-                     enders++;
-                  } else if (ex.id == 458) {
-                     barrels++;
-                  } else if (EventPoint.isShulker(ex.id)) {
-                     shulkers++;
-                  }
-               }
-
-               return "§aПостройка сохранена: "
-                  + st.sx
-                  + "x"
-                  + st.sy
-                  + "x"
-                  + st.sz
-                  + " ("
-                  + vol
-                  + " блоков). Найдено контейнеров: §e"
-                  + d.points.size()
-                  + " §f(сундуков "
-                  + chests
-                  + ", бочек "
-                  + barrels
-                  + ", шалкеров "
-                  + shulkers
-                  + ", эндер-сундуков "
-                  + enders
-                  + ")";
             }
          }
-      } else {
-         return "§cСначала выдели территорию: топор (ЛКМ - точка 1, ПКМ - точка 2) или команды /event pos1 и /event pos2";
       }
+      Structure st = Structure.capture(p.getLevel(), x1, y1, z1, x2, y2, z2, mask, MAX_STRUCTURE_BLOCKS);
+      if (st == null) {
+         return "§cВ выделении больше " + MAX_STRUCTURE_BLOCKS + " блоков без воздуха.";
+      }
+      try {
+         st.save(this.structFile(d.name));
+      } catch (Exception ex) {
+         return "§cОшибка записи: " + ex.getMessage();
+      }
+
+      double hAbsX = 0.0;
+      double hAbsY = 0.0;
+      double hAbsZ = 0.0;
+      boolean keepHolo = d.hasHolo && d.hasOrigin;
+      if (keepHolo) {
+         hAbsX = (double)d.ox + d.holoRX;
+         hAbsY = (double)d.oy + d.holoRY;
+         hAbsZ = (double)d.oz + d.holoRZ;
+      }
+
+      d.world = sel.world;
+      d.hasOrigin = true;
+      d.hasStructure = true;
+      d.ox = x1;
+      d.oy = y1;
+      d.oz = z1;
+      if (keepHolo) {
+         d.holoRX = hAbsX - (double)x1;
+         d.holoRY = hAbsY - (double)y1;
+         d.holoRZ = hAbsZ - (double)z1;
+      }
+
+      d.points.clear();
+      d.points.addAll(ChestScanner.scan(st));
+
+      for (EventPoint e : d.points) {
+         if (EventPoint.isShulker(e.id)) {
+            e.extra = facingOf(p.getLevel(), x1 + e.x, y1 + e.y, z1 + e.z);
+         }
+      }
+
+      d.save(this.eventFile(d.name));
+      int chests = 0;
+      int barrels = 0;
+      int shulkers = 0;
+      int enders = 0;
+
+      for (EventPoint ex : d.points) {
+         if (ex.kind == 1) {
+            chests++;
+         } else if (ex.kind == 3) {
+            enders++;
+         } else if (ex.id == 458) {
+            barrels++;
+         } else if (EventPoint.isShulker(ex.id)) {
+            shulkers++;
+         }
+      }
+
+      return "§aПостройка сохранена: "
+         + st.sx
+         + "x"
+         + st.sy
+         + "x"
+         + st.sz
+         + " ("
+         + st.solidCount()
+         + " без воздуха, " + st.selectedCount() + " при выгрузке с воздухом). Найдено контейнеров: §e"
+         + d.points.size()
+         + " §f(сундуков "
+         + chests
+         + ", бочек "
+         + barrels
+         + ", шалкеров "
+         + shulkers
+         + ", эндер-сундуков "
+         + enders
+         + ")";
    }
 
    public void giveWand(Player p) {
@@ -1258,6 +1312,7 @@ public class EventsPlugin extends PluginBase implements Listener {
       if (s.world != null && !s.world.equals(lv.getName())) {
          s.a = null;
          s.b = null;
+         s.parts.clear();
       }
 
       s.world = lv.getName();
@@ -1538,6 +1593,17 @@ public class EventsPlugin extends PluginBase implements Listener {
 
                   this.setPos(p, a[0].equalsIgnoreCase("pos1") ? 0 : 1, p.getLevel(), p.getFloorX(), p.getFloorY(), p.getFloorZ());
                   return true;
+               case "seladd":
+               case "selclear":
+                  if (p == null) {
+                     s.sendMessage("Только в игре");
+                  } else if (var6.equals("seladd")) {
+                     s.sendMessage(P + this.addSelectionPart(p));
+                  } else {
+                     this.clearSelection(p);
+                     s.sendMessage(P + "Выделение очищено");
+                  }
+                  return true;
                case "save":
                   if (p == null) {
                      s.sendMessage("Только в игре");
@@ -1711,7 +1777,7 @@ public class EventsPlugin extends PluginBase implements Listener {
                   return true;
                default:
                   s.sendMessage(
-                     "§6[Event] §f/event - меню, /event pos1, /event pos2, /event save <имя>, /event holo <имя> [reset], /event start|stop <имя> [время], /event key <имя> [кол-во], /event where, /event tp [имя], /event regen <имя>, /event list, /event wand, /event clean [радиус], /event reload"
+                     "§6[Event] §f/event - меню, /event pos1, /event pos2, /event seladd|selclear, /event save <имя>, /event holo <имя> [reset], /event start|stop <имя> [время], /event key <имя> [кол-во], /event where, /event tp [имя], /event regen <имя>, /event list, /event wand, /event clean [радиус], /event reload"
                   );
                   return true;
             }
@@ -1760,5 +1826,15 @@ public class EventsPlugin extends PluginBase implements Listener {
       String world;
       int[] a;
       int[] b;
+      final List<int[]> parts = new ArrayList<>();
+
+      int[] box() {
+         int[] result = new int[6];
+         for (int i = 0; i < 3; i++) {
+            result[i] = Math.min(a[i], b[i]);
+            result[i + 3] = Math.max(a[i], b[i]);
+         }
+         return result;
+      }
    }
 }

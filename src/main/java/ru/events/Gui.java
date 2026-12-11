@@ -689,7 +689,8 @@ public class Gui {
             new ElementInput("Блок: что стоит, пока он восстанавливается (0 = воздух, 7 = бедрок)", "7", String.valueOf(d.replaceId)),
             new ElementInput("Структура: восстанавливать каждые (300, 5m, 1h)", "5m", String.valueOf(d.regenEvery)),
             new ElementInput("Структура: предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn)),
-            new ElementToggle("Табло этого ивента в углу экрана", d.hud)
+            new ElementToggle("Табло этого ивента в углу экрана", d.hud),
+            new ElementInput("Ценность мистика (1–100): выше = реже при автозапуске", "20", String.valueOf(d.rarity))
          ),
          r -> {
             boolean wasRegen = d.isRegen();
@@ -737,6 +738,7 @@ public class Gui {
 
             d.regenWarn = Math.max(0, inum(in(r, 14), d.regenWarn));
             d.hud = r.getToggleResponse(15);
+            d.rarity = EventData.clampRarity(inum(in(r, 16), d.rarity));
             this.save(d);
             if (wasRegen && !d.isRegen()) {
                this.pl.regen.stop(d, false);
@@ -1153,7 +1155,7 @@ public class Gui {
    }
 
    private void structure(Player p, EventData d) {
-      String info = "Выдели территорию топором (ЛКМ - точка 1, ПКМ - точка 2) и сохрани - плагин запомнит блоки и сам найдёт в них сундуки, бочки, шалкеры и эндер-сундуки. У вечных сундука и блока структура не используется, у «Вечной структуры» это и есть восстанавливаемая область.\n§7Выделение: §f"
+      String info = "Выдели территорию топором (ЛКМ — точка 1, ПКМ — точка 2). Для неровной формы добавляй части по очереди. Лимит: 300 000 блоков без воздуха; воздух внутри сохраняется. У вечных сундука и блока структура не используется, у «Вечной структуры» это и есть восстанавливаемая область.\n§7Выделение: §f"
          + this.pl.selStatus(p)
          + "\n§7Сейчас: §f"
          + (d.hasStructure ? "есть (контейнеров: " + d.points.size() + ")" : "нет")
@@ -1163,26 +1165,22 @@ public class Gui {
          p,
          "Структура: " + d.name,
          info,
-         Arrays.asList("§2Сохранить из выделения", "Выдать топор", "Перенести ивент на мою позицию", "§cУбрать структуру", "Назад"),
+         Arrays.asList("§2Сохранить из выделения", "Выдать топор", "Перенести ивент на мою позицию", "§cУбрать структуру", "Добавить часть выделения", "Очистить выделение", "Назад"),
          i -> {
             switch (i) {
                case 0:
                   p.sendMessage("§6[Event] §f" + this.pl.saveStructure(p, d));
-                  if (this.pl.regen.isActive(d)) {
-                     // новый снимок - перезапуск регенерации с ним
-                     this.pl.regen.stop(d, false);
-                     String er = this.pl.regen.start(d);
-                     if (er != null) {
-                        p.sendMessage("§6[Event] §f§c" + er);
-                     }
-                  }
-
                   this.structure(p, d);
                   break;
                case 1:
                   this.pl.giveWand(p);
                   break;
                case 2:
+                  if (this.pl.isRunning(d)) {
+                     p.sendMessage("§cСначала останови ивент.");
+                     this.structure(p, d);
+                     break;
+                  }
                   d.world = p.getLevel().getName();
                   d.hasOrigin = true;
                   d.ox = p.getFloorX();
@@ -1200,6 +1198,14 @@ public class Gui {
                   p.sendMessage("§6[Event] §fСтруктура убрана, точки остались");
                   this.structure(p, d);
                   break;
+               case 4:
+                  p.sendMessage(EventsPlugin.P + this.pl.addSelectionPart(p));
+                  this.structure(p, d);
+                  break;
+               case 5:
+                  this.pl.clearSelection(p);
+                  this.structure(p, d);
+                  break;
                default:
                   this.back(p, d);
             }
@@ -1211,7 +1217,7 @@ public class Gui {
       this.custom(
          p,
          "Автозапуск: " + d.name,
-         els(new ElementInput("Время запуска через запятую (HH:mm, время сервера). Пусто = выкл.", "18:00, 21:30", String.join(", ", d.times))),
+         els(new ElementInput("Время запуска (HH:mm, через запятую). Из мистиков на одно время выбирается один по ценности. Пусто = выкл.", "18:00, 21:30", String.join(", ", d.times))),
          r -> {
             List<String> t = new ArrayList<>();
 

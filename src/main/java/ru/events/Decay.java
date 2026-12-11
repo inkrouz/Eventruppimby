@@ -572,6 +572,7 @@ public final class Decay implements Listener {
    // ---------- области спавна ----------
    private String setZone(Player p, String k) {
       EventsPlugin.Sel s = pl.sels.get(p.getName());
+      if (s != null && !s.parts.isEmpty()) return "§cДля Распада нужно прямоугольное выделение: /event selclear, затем pos1 и pos2";
       if (s == null || s.a == null || s.b == null) return "§cСначала выдели область: /event pos1 и /event pos2";
       List<Integer> b = new ArrayList<>();
       for (int i = 0; i < 3; i++) b.add(Math.min(s.a[i], s.b[i]));
@@ -636,6 +637,7 @@ public final class Decay implements Listener {
    /** рамка как портал в ад: просто выделяешь область (pos1/pos2), обсидиан и портал строятся сами */
    private String buildFrame(Player p, String k) {
       EventsPlugin.Sel s = pl.sels.get(p.getName());
+      if (s != null && !s.parts.isEmpty()) return "§cДля Распада нужно прямоугольное выделение: /event selclear, затем pos1 и pos2";
       if (s == null || s.a == null || s.b == null) return m("frame-select");
       int[] b = new int[6];
       for (int i = 0; i < 3; i++) { b[i] = Math.min(s.a[i], s.b[i]); b[i + 3] = Math.max(s.a[i], s.b[i]); }
