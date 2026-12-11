@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Собирает RuppimHud.mcpack из resourcepack/RuppimHud (ресурспак с табло ивентов в правом верхнем углу).
 Текстуру плашки (textures/ui/ruppim_event_plate.png) рисует сам, без внешних библиотек.
-Скругление углов - CORNER (в пикселях текстуры 16x16): 0 - прямые углы, 1 - чуть скруглены, 3 - как было раньше."""
+Скругление углов - CORNER (в пикселях текстуры 16x16): 0 - прямые углы, 1 - едва заметное, 3 - как было раньше.
+CORNER_ALPHA - насколько угловой пиксель остаётся виден (0 - срезан полностью, 0.5 - полупрозрачный, почти не скруглено)."""
 import os, struct, zipfile, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -11,6 +12,7 @@ PLATE = os.path.join(PACK, "textures", "ui", "ruppim_event_plate.png")
 
 SIZE = 16
 CORNER = 1
+CORNER_ALPHA = 0.45
 RGBA = (10, 10, 12, 115)
 
 
@@ -26,7 +28,10 @@ def make_plate():
     for y in range(SIZE):
         raw.append(0)
         for x in range(SIZE):
-            raw += bytes((0, 0, 0, 0)) if corner_cut(x, y) else bytes(RGBA)
+            if corner_cut(x, y):
+                raw += bytes(RGBA[:3]) + bytes((round(RGBA[3] * CORNER_ALPHA),))
+            else:
+                raw += bytes(RGBA)
 
     def chunk(tag, data):
         c = struct.pack(">I", len(data)) + tag + data
