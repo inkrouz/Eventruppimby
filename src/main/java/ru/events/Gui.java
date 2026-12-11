@@ -688,7 +688,8 @@ public class Gui {
             new ElementInput("Блок: через сколько вернётся (60, 5m)", "", String.valueOf(d.respawn)),
             new ElementInput("Блок: что стоит, пока он восстанавливается (0 = воздух, 7 = бедрок)", "7", String.valueOf(d.replaceId)),
             new ElementInput("Структура: восстанавливать каждые (300, 5m, 1h)", "5m", String.valueOf(d.regenEvery)),
-            new ElementInput("Структура: предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn))
+            new ElementInput("Структура: предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn)),
+            new ElementToggle("Табло этого ивента в углу экрана", d.hud)
          ),
          r -> {
             boolean wasRegen = d.isRegen();
@@ -735,6 +736,7 @@ public class Gui {
             }
 
             d.regenWarn = Math.max(0, inum(in(r, 14), d.regenWarn));
+            d.hud = r.getToggleResponse(15);
             this.save(d);
             if (wasRegen && !d.isRegen()) {
                this.pl.regen.stop(d, false);

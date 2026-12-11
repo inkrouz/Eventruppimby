@@ -27,6 +27,7 @@ public class EventData {
    public double holoRZ;
    public int protectRadius = 10;
    public boolean eternal = false;
+   public boolean hud = true;
    public boolean running = false;
    public int mode = 0;
    public int hits = 5;
@@ -85,6 +86,7 @@ public class EventData {
          d.finishWhenEmpty = c.getBoolean("finishWhenEmpty", true);
          d.announce = c.getBoolean("announce", true);
          d.eternal = c.getBoolean("eternal", false);
+         d.hud = c.getBoolean("hud", true);
          d.running = c.getBoolean("running", false);
          d.mode = c.getInt("mode", 0);
          d.hits = c.getInt("hits", 5);
@@ -188,6 +190,7 @@ public class EventData {
       Config c = new Config(f, 2);
       c.set("name", this.name);
       c.set("title", this.title);
+      c.set("hud", this.hud);
       c.set("place", this.place);
       c.set("world", this.world);
       c.set("duration", this.duration);
