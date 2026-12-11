@@ -16,7 +16,7 @@
       {
         "event": {
           "type": "image",
-          "texture": "textures/ui/ruppim_hud_bg",
+          "texture": "textures/ui/hud_tip_text_background",
           "size": [
             "100%c + 8px",
             "100%c + 3px"
@@ -24,7 +24,7 @@
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
-            -6,
+            -2,
             4
           ],
           "alpha": "@hud.anim_actionbar_text_background_alpha_out",
@@ -65,7 +65,7 @@
       {
         "event": {
           "type": "image",
-          "texture": "textures/ui/ruppim_hud_bg",
+          "texture": "textures/ui/hud_tip_text_background",
           "size": [
             "100%c + 8px",
             "100%c + 3px"
@@ -74,7 +74,7 @@
           "anchor_to": "top_right",
           "offset": [
             -6,
-            18
+            22
           ],
           "alpha": "@hud.anim_item_name_text_background_alpha_out",
           "controls": [
