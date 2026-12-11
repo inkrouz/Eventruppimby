@@ -2,6 +2,7 @@ package ru.events;
 
 import cn.nukkit.block.Block;
 import cn.nukkit.level.Level;
+import cn.nukkit.level.format.FullChunk;
 import cn.nukkit.math.Vector3;
 import cn.nukkit.scheduler.Task;
 import java.io.BufferedInputStream;
@@ -15,51 +16,89 @@ import java.io.IOException;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
+/**
+ * Снимок области. Хранится компактно: один long на блок (id << 32 | meta), координаты считаются
+ * из индекса (порядок обхода y -> x -> z). 8 байт на блок вместо 20 у старого формата,
+ * поэтому можно сохранять большие области. Старые файлы .evs читаются как раньше.
+ */
 public class Structure {
    public int sx;
    public int sy;
    public int sz;
-   public int[] blocks = new int[0];
+   /** id << 32 | meta, индекс = (y * sx + x) * sz + z */
+   public long[] data = new long[0];
    public String world = "";
    public int ox;
    public int oy;
    public int oz;
 
    public int count() {
-      return this.blocks.length / 5;
+      return this.data.length;
    }
 
+   public int rx(int i) {
+      return i / this.sz % this.sx;
+   }
+
+   public int ry(int i) {
+      return i / (this.sz * this.sx);
+   }
+
+   public int rz(int i) {
+      return i % this.sz;
+   }
+
+   public int id(int i) {
+      return (int)(this.data[i] >>> 32);
+   }
+
+   public int meta(int i) {
+      return (int)this.data[i];
+   }
+
+   public static long pack(int id, int meta) {
+      return (long)id << 32 | (long)meta & 0xFFFFFFFFL;
+   }
+
+   /** снимок области: читает блоки напрямую из чанков (в разы быстрее, чем Level.getBlockIdAt) */
    public static Structure capture(Level lv, int x1, int y1, int z1, int x2, int y2, int z2) {
       Structure s = new Structure();
       s.sx = x2 - x1 + 1;
       s.sy = y2 - y1 + 1;
       s.sz = z2 - z1 + 1;
-      int[] arr = new int[s.sx * s.sy * s.sz * 5];
-      int i = 0;
-
-      for (int y = y1; y <= y2; y++) {
-         for (int x = x1; x <= x2; x++) {
-            for (int z = z1; z <= z2; z++) {
-               arr[i++] = x - x1;
-               arr[i++] = y - y1;
-               arr[i++] = z - z1;
-               arr[i++] = lv.getBlockIdAt(x, y, z);
-               arr[i++] = lv.getBlockDataAt(x, y, z);
+      long[] arr = new long[s.sx * s.sy * s.sz];
+      for (int cx = x1 >> 4; cx <= x2 >> 4; cx++) {
+         for (int cz = z1 >> 4; cz <= z2 >> 4; cz++) {
+            FullChunk ch = lv.getChunk(cx, cz, true);
+            int ax = Math.max(x1, cx << 4), bx = Math.min(x2, (cx << 4) + 15);
+            int az = Math.max(z1, cz << 4), bz = Math.min(z2, (cz << 4) + 15);
+            for (int x = ax; x <= bx; x++) {
+               for (int z = az; z <= bz; z++) {
+                  for (int y = y1; y <= y2; y++) {
+                     int id, meta;
+                     if (ch != null) {
+                        id = ch.getBlockId(x & 15, y, z & 15);
+                        meta = ch.getBlockData(x & 15, y, z & 15);
+                     } else {
+                        id = lv.getBlockIdAt(x, y, z);
+                        meta = lv.getBlockDataAt(x, y, z);
+                     }
+                     arr[((y - y1) * s.sx + (x - x1)) * s.sz + (z - z1)] = pack(id, meta);
+                  }
+               }
             }
          }
       }
-
-      s.blocks = arr;
+      s.data = arr;
       return s;
    }
 
    private void put(Level lv, int ox, int oy, int oz, int i) {
-      int k = i * 5;
-      int x = ox + this.blocks[k];
-      int y = oy + this.blocks[k + 1];
-      int z = oz + this.blocks[k + 2];
-      int id = this.blocks[k + 3];
-      int meta = this.blocks[k + 4];
+      int x = ox + this.rx(i);
+      int y = oy + this.ry(i);
+      int z = oz + this.rz(i);
+      int id = this.id(i);
+      int meta = this.meta(i);
       if (lv.getBlockIdAt(x, y, z) != id || lv.getBlockDataAt(x, y, z) != meta) {
          lv.setBlock(new Vector3((double)x, (double)y, (double)z), Block.get(id, meta), true, false);
       }
@@ -99,7 +138,7 @@ public class Structure {
    }
 
    public void save(File f) throws IOException {
-      try (DataOutputStream o = new DataOutputStream(new GZIPOutputStream(new BufferedOutputStream(new FileOutputStream(f))))) {
+      try (DataOutputStream o = new DataOutputStream(new GZIPOutputStream(new BufferedOutputStream(new FileOutputStream(f), 1 << 16), 1 << 16))) {
          o.writeUTF(this.world == null ? "" : this.world);
          o.writeInt(this.ox);
          o.writeInt(this.oy);
@@ -107,10 +146,14 @@ public class Structure {
          o.writeInt(this.sx);
          o.writeInt(this.sy);
          o.writeInt(this.sz);
-         o.writeInt(this.blocks.length);
-
-         for (int v : this.blocks) {
-            o.writeInt(v);
+         o.writeInt(-2); // метка нового формата
+         o.writeInt(this.data.length);
+         // id и meta отдельными потоками: так gzip сжимает заметно лучше
+         for (long v : this.data) {
+            o.writeShort((int)(v >>> 32));
+         }
+         for (long v : this.data) {
+            o.writeInt((int)v);
          }
       }
    }
@@ -118,32 +161,39 @@ public class Structure {
    public static Structure load(File f) {
       if (!f.exists()) {
          return null;
-      } else {
-         try {
-            Structure var8;
-            try (DataInputStream in = new DataInputStream(new GZIPInputStream(new BufferedInputStream(new FileInputStream(f))))) {
-               Structure s = new Structure();
-               s.world = in.readUTF();
-               s.ox = in.readInt();
-               s.oy = in.readInt();
-               s.oz = in.readInt();
-               s.sx = in.readInt();
-               s.sy = in.readInt();
-               s.sz = in.readInt();
-               int n = in.readInt();
-               s.blocks = new int[n];
-
-               for (int i = 0; i < n; i++) {
-                  s.blocks[i] = in.readInt();
-               }
-
-               var8 = s;
+      }
+      try (DataInputStream in = new DataInputStream(new GZIPInputStream(new BufferedInputStream(new FileInputStream(f), 1 << 16), 1 << 16))) {
+         Structure s = new Structure();
+         s.world = in.readUTF();
+         s.ox = in.readInt();
+         s.oy = in.readInt();
+         s.oz = in.readInt();
+         s.sx = in.readInt();
+         s.sy = in.readInt();
+         s.sz = in.readInt();
+         int n = in.readInt();
+         long[] d;
+         if (n == -2) {
+            int c = in.readInt();
+            d = new long[c];
+            for (int i = 0; i < c; i++) {
+               d[i] = (long)(in.readShort() & 0xFFFF) << 32;
             }
-
-            return var8;
-         } catch (Exception var7) {
-            return null;
+            for (int i = 0; i < c; i++) {
+               d[i] |= (long)in.readInt() & 0xFFFFFFFFL;
+            }
+         } else {
+            // старый формат: по 5 int на блок (x, y, z, id, meta)
+            d = new long[s.sx * s.sy * s.sz];
+            for (int k = 0; k + 4 < n; k += 5) {
+               int x = in.readInt(), y = in.readInt(), z = in.readInt(), id = in.readInt(), meta = in.readInt();
+               d[(y * s.sx + x) * s.sz + z] = pack(id, meta);
+            }
          }
+         s.data = d;
+         return s;
+      } catch (Exception e) {
+         return null;
       }
    }
 }

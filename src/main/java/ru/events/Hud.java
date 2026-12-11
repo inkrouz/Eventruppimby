@@ -7,9 +7,9 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Мини-табло в правом верхнем углу, как на NeverTime. Название уходит игроку actionbar'ом,
- * координаты - tip'ом: ресурспак RuppimHud ставит обе стандартные плашки в угол, и каждая
- * сама растягивается по своему тексту. Чтобы убрать табло, достаточно перестать его слать.
+ * Мини-табло в правом верхнем углу. Название и координаты уходят игроку одним tip'ом с меткой TAG:
+ * ресурспак RuppimHud рисует его полупрозрачной плашкой в углу, остальные tip'ы - как обычно.
+ * Чтобы убрать табло, достаточно перестать его слать.
  */
 public final class Hud {
    /** Должна совпадать с меткой в resourcepack/RuppimHud/ui/hud_screen.json */
@@ -33,12 +33,25 @@ public final class Hud {
       return s.replaceAll("^\\s+|(?:\\s|§.)+$", "");
    }
 
-   /** показать/обновить табло; text - «название\nкоординаты» */
+   /**
+    * показать/обновить табло; text - «название\nкоординаты».
+    * Всё уходит одним tip'ом: пак RuppimHud рисует его одной плашкой в правом верхнем углу,
+    * строки по центру. Actionbar не трогаем - обычные сообщения плагинов остаются внизу.
+    */
    public void show(Player p, String text) {
-      String[] part = text.split("\n", 2);
-      p.sendActionBar(TAG + trim(part[0]));
-      if (part.length > 1 && !part[1].isEmpty()) {
-         p.sendTip(TAG + trim(part[1]));
+      StringBuilder sb = new StringBuilder();
+      for (String line : text.split("\n")) {
+         String t = trim(line);
+         if (t.isEmpty()) {
+            continue;
+         }
+         if (sb.length() > 0) {
+            sb.append('\n');
+         }
+         sb.append("§r").append(t);
+      }
+      if (sb.length() > 0) {
+         p.sendTip(TAG + sb);
       }
       this.shown.add(p.getUniqueId());
    }

@@ -1,92 +1,5 @@
 {
   "namespace": "hud",
-  "hud_actionbar_text": {
-    "type": "panel",
-    "size": [
-      "100%",
-      "100%"
-    ],
-    "anchor_from": "center",
-    "anchor_to": "center",
-    "offset": [
-      0,
-      0
-    ],
-    "controls": [
-      {
-        "event": {
-          "type": "image",
-          "texture": "textures/ui/hud_tip_text_background",
-          "size": [
-            "100%c + 10px",
-            "100%c + 3px"
-          ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            -6,
-            4
-          ],
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out",
-          "controls": [
-            {
-              "actionbar_message": {
-                "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "shadow": true,
-                "text_alignment": "center",
-                "font_scale_factor": 1.0,
-                "alpha": "@hud.anim_actionbar_text_alpha_out",
-                "text": "$actionbar_text",
-                "localize": false
-              }
-            }
-          ],
-          "$ev": "(not ($actionbar_text = ($actionbar_text - '§0§1§2§r')))",
-          "visible": "$ev"
-        }
-      },
-      {
-        "normal": {
-          "type": "image",
-          "texture": "textures/ui/hud_tip_text_background",
-          "size": [
-            "100%c + 12px",
-            "100%c + 5px"
-          ],
-          "anchor_from": "bottom_middle",
-          "anchor_to": "bottom_middle",
-          "offset": [
-            0,
-            -50
-          ],
-          "alpha": "@hud.anim_actionbar_text_background_alpha_out",
-          "controls": [
-            {
-              "actionbar_message": {
-                "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "shadow": true,
-                "text_alignment": "center",
-                "font_scale_factor": 1.0,
-                "alpha": "@hud.anim_actionbar_text_alpha_out",
-                "text": "$actionbar_text",
-                "localize": false
-              }
-            }
-          ],
-          "$plain": "($actionbar_text = ($actionbar_text - '§0§1§2§r'))",
-          "visible": "$plain"
-        }
-      }
-    ]
-  },
   "hud_tip_text": {
     "type": "panel",
     "size": [
@@ -103,16 +16,16 @@
       {
         "event": {
           "type": "image",
-          "texture": "textures/ui/hud_tip_text_background",
+          "texture": "textures/ui/ruppim_hud_bg",
           "size": [
-            "100%c + 12px",
-            "100%c + 3px"
+            "100%c + 8px",
+            "100%c + 4px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
             -6,
-            20
+            4
           ],
           "alpha": "@hud.anim_item_name_text_background_alpha_out",
           "controls": [

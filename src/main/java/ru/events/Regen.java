@@ -123,8 +123,8 @@ public final class Regen implements Listener {
       }
       Zone z = new Zone(d, st, lv);
       this.zones.put(d.name, z);
-      // при запуске - полная сверка, чтобы вернуть всё, что поменяли, пока сервер был выключен
-      this.begin(z, true, true);
+      // при запуске - полная сверка; у огромных областей - только по загруженным чанкам, чтобы не грузить сразу весь регион
+      this.begin(z, true, st.count() <= 2_000_000);
       return null;
    }
 
@@ -225,9 +225,8 @@ public final class Regen implements Listener {
             int placed = 0;
             while (z.cursor < end && placed < budget) {
                int i = z.cursor++;
-               int k = i * 5;
-               int x = z.x1 + z.st.blocks[k];
-               int zz = z.z1 + z.st.blocks[k + 2];
+               int x = z.x1 + z.st.rx(i);
+               int zz = z.z1 + z.st.rz(i);
                if (!z.loadChunks && !z.lv.isChunkLoaded(x >> 4, zz >> 4)) {
                   continue;
                }
@@ -294,12 +293,11 @@ public final class Regen implements Listener {
 
    /** вернуть один блок к снимку; true - если блок реально поменялся */
    private boolean put(Zone z, int i) {
-      int k = i * 5;
-      int x = z.x1 + z.st.blocks[k];
-      int y = z.y1 + z.st.blocks[k + 1];
-      int zz = z.z1 + z.st.blocks[k + 2];
-      int id = z.st.blocks[k + 3];
-      int meta = z.st.blocks[k + 4];
+      int x = z.x1 + z.st.rx(i);
+      int y = z.y1 + z.st.ry(i);
+      int zz = z.z1 + z.st.rz(i);
+      int id = z.st.id(i);
+      int meta = z.st.meta(i);
       if (z.lv.getBlockIdAt(x, y, zz) == id && z.lv.getBlockDataAt(x, y, zz) == meta) {
          return false;
       }

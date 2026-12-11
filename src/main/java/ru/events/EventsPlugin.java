@@ -1144,9 +1144,16 @@ public class EventsPlugin extends PluginBase implements Listener {
             int z1 = Math.min(sel.a[2], sel.b[2]);
             int z2 = Math.max(sel.a[2], sel.b[2]);
             long vol = (long)(x2 - x1 + 1) * (long)(y2 - y1 + 1) * (long)(z2 - z1 + 1);
-            int max = this.getConfig().getInt("max-structure-blocks", 300000);
-            if (vol > (long)max) {
-               return "§cСлишком большая область: " + vol + " (макс. " + max + ")";
+            // у вечной структуры (регенерация) лимита нет; у остальных - max-structure-blocks (0 = без лимита)
+            int max = d.isRegen() ? 0 : this.getConfig().getInt("max-structure-blocks", 0);
+            Runtime rt = Runtime.getRuntime();
+            long freeMem = rt.maxMemory() - (rt.totalMemory() - rt.freeMemory());
+            if (max > 0 && vol > (long)max) {
+               return "§cСлишком большая область: " + vol + " (макс. " + max + ", 0 в max-structure-blocks = без лимита)";
+            } else if (vol > 1_500_000_000L) {
+               return "§cОбласть слишком большая даже без лимита: " + vol + " блоков";
+            } else if (vol * 8L > freeMem - 256L * 1024 * 1024) {
+               return "§cНе хватит памяти сервера на снимок " + vol + " блоков (нужно ~" + (vol * 8L >> 20) + " МБ, свободно ~" + (freeMem >> 20) + " МБ)";
             } else {
                Structure st = Structure.capture(p.getLevel(), x1, y1, z1, x2, y2, z2);
                st.world = sel.world;

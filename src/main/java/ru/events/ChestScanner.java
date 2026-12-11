@@ -12,13 +12,11 @@ public class ChestScanner {
       Map<String, int[]> cells = new LinkedHashMap<>();
 
       for (int i = 0; i < s.count(); i++) {
-         int k = i * 5;
-         int id = s.blocks[k + 3];
+         int id = s.id(i);
          int kind = EventPoint.kindOf(id);
          if (kind != 0) {
-            cells.put(
-               s.blocks[k] + "," + s.blocks[k + 1] + "," + s.blocks[k + 2], new int[]{s.blocks[k], s.blocks[k + 1], s.blocks[k + 2], id, s.blocks[k + 4], kind}
-            );
+            int x = s.rx(i), y = s.ry(i), z = s.rz(i);
+            cells.put(x + "," + y + "," + z, new int[]{x, y, z, id, s.meta(i), kind});
          }
       }
 
