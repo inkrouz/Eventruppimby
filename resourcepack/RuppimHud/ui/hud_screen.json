@@ -8,7 +8,7 @@
       4
     ],
     "size": [
-      "180%c + 4px",
+      "100%c + 12px",
       "100%c + 3px"
     ],
     "$actionbar_text_background_alpha": 0.5,
@@ -51,7 +51,7 @@
           "color": "$tool_tip_text",
           "layer": 31,
           "shadow": true,
-          "font_scale_factor": 0.8,
+          "font_scale_factor": 0.9,
           "alpha": "@hud.anim_item_name_text_alpha_out",
           "text": "#text",
           "bindings": [

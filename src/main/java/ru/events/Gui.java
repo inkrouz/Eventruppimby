@@ -692,7 +692,7 @@ public class Gui {
          ),
          r -> {
             boolean wasRegen = d.isRegen();
-            d.title = in(r, 0).replace('&', '§');
+            d.title = EventData.cleanTitle(in(r, 0).replace('&', '§'));
 
             d.place = in(r, 1).replace('&', '§');
             int du = EventsPlugin.parseTime(in(r, 2));

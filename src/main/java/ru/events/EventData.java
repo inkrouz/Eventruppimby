@@ -75,7 +75,7 @@ public class EventData {
          return null;
       } else {
          EventData d = new EventData(n);
-         d.title = c.getString("title", d.title);
+         d.title = cleanTitle(c.getString("title", d.title));
          d.place = c.getString("place", "");
          d.world = c.getString("world", "");
          d.duration = c.getInt("duration", 300);
@@ -270,5 +270,10 @@ public class EventData {
       }
 
       c.save();
+   }
+
+   /** Убирает «§», за которым нет кода цвета: иначе игра съедает следующую букву названия. */
+   static String cleanTitle(String title) {
+      return title == null ? "" : title.replaceAll("§(?![0-9a-vA-V])", "");
    }
 }
