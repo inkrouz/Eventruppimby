@@ -14,6 +14,31 @@ import java.util.UUID;
 public final class Hud {
    /** Должна совпадать с меткой в resourcepack/RuppimHud/ui/hud_screen.json */
    public static final String TAG = "§0§1§2§r";
+   /** максимальная длина названия на табло (символов без цветовых кодов); столько плашек в паке */
+   static final int MAXN = 48;
+
+   /** метка + длина в двух hex-цифрах: по ней пак включает плашку нужной ширины */
+   static String tag(int n) {
+      String hex = "0123456789abcdef";
+      n = Math.max(1, Math.min(MAXN, n));
+      return TAG + "§" + hex.charAt(n / 16) + "§" + hex.charAt(n % 16);
+   }
+
+   /** обрезает видимый текст до max символов, цветовые коды не считаются */
+   static String cut(String s, int max) {
+      StringBuilder sb = new StringBuilder();
+      int vis = 0;
+      for (int i = 0; i < s.length(); i++) {
+         char c = s.charAt(i);
+         if (c == '§' && i + 1 < s.length()) {
+            sb.append(c).append(s.charAt(++i));
+         } else if (vis < max) {
+            sb.append(c);
+            vis++;
+         }
+      }
+      return sb.toString();
+   }
 
    private final Set<UUID> shown = new HashSet<>();
 
@@ -189,9 +214,10 @@ public final class Hud {
     */
    public void show(Player p, String text) {
       String[] part = text.split("\n", 2);
-      String title = normalize(trim(part[0].replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1")));
+      String title = cut(trim(part[0].replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1")), MAXN);
       if (!title.isEmpty()) {
-         p.sendTip(TAG + title);
+         // метка несёт длину названия: пак показывает плашку нужной ширины (цвета любые и в любом числе)
+         p.sendTip(tag(title.replaceAll("§.", "").length()) + title);
       }
       if (part.length > 1) {
          String coords = trim(stripCodes(part[1].replace('\n', ' ')));
