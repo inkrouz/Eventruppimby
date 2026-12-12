@@ -17,11 +17,25 @@ public final class Hud {
    /** максимальная длина названия на табло (символов без цветовых кодов); столько плашек в паке */
    static final int MAXN = 48;
 
-   /** метка + длина в двух hex-цифрах: по ней пак включает плашку нужной ширины */
-   static String tag(int n) {
+   /** метка + половина ширины плашки в двух hex-цифрах: по ней пак включает плашку нужной ширины */
+   static String tag(int units) {
       String hex = "0123456789abcdef";
-      n = Math.max(1, Math.min(MAXN, n));
-      return TAG + "§" + hex.charAt(n / 16) + "§" + hex.charAt(n % 16);
+      int k = Math.max(5, Math.min(102, units / 2));
+      return TAG + "§" + hex.charAt(k / 16) + "§" + hex.charAt(k % 16);
+   }
+
+   /** ширина символа в единицах интерфейса при шрифте 0.9: кириллица шире латиницы, цифр и скобок */
+   private static final double CYR = 4.10;
+   private static final double ASC = 2.93;
+
+   /** ширина плашки под видимый текст (без цветовых кодов), чётное число единиц */
+   static int plateUnits(String visible) {
+      double sum = 0;
+      for (int i = 0; i < visible.length(); i++) {
+         sum += visible.charAt(i) < 0x80 ? ASC : CYR;
+      }
+      int w = (int) Math.ceil(sum) + 4;
+      return Math.max(10, Math.min(204, (w + 1) / 2 * 2));
    }
 
    /** обрезает видимый текст до max символов, цветовые коды не считаются */
@@ -216,8 +230,8 @@ public final class Hud {
       String[] part = text.split("\n", 2);
       String title = cut(trim(part[0].replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1")), MAXN);
       if (!title.isEmpty()) {
-         // метка несёт длину названия: пак показывает плашку нужной ширины (цвета любые и в любом числе)
-         p.sendTip(tag(title.replaceAll("§.", "").length()) + title);
+         // метка несёт ширину названия: пак показывает плашку нужной ширины (цвета любые и в любом числе)
+         p.sendTip(tag(plateUnits(title.replaceAll("§.", ""))) + title);
       }
       if (part.length > 1) {
          String coords = trim(stripCodes(part[1].replace('\n', ' ')));

@@ -68,9 +68,9 @@ for root in ("hud_actionbar_text", "hud_tip_text"):
 
 variants = [v for c in ui["hud_tip_text"]["controls"] for k, v in c.items() if k.startswith("event_")]
 widths = [v["size"][0] for v in variants]
-check(len(variants) == 48 and all(isinstance(x, int) for x in widths) and widths == sorted(widths) and len(set(widths)) == 48,
-      "плашки названия: 48 вариантов, ширина растёт с длиной текста")
-for n, v in enumerate(variants, 1):
+check(len(variants) == 98 and all(isinstance(x, int) for x in widths) and widths == sorted(widths) and len(set(widths)) == 98,
+      "плашки названия: 98 вариантов, ширина растёт с шагом 2")
+for n, v in enumerate(variants, 5):
     tg = "§0§1§2§r§" + "0123456789abcdef"[n // 16] + "§" + "0123456789abcdef"[n % 16]
     if (tg not in v["bindings"][1]["source_property_name"]) or (tg not in v["controls"][0]["event_label"]["bindings"][1]["source_property_name"]):
         check(False, f"метка длины {n} на месте")
@@ -96,7 +96,7 @@ check(all(a[y][x] == full for y in range(h) for x in range(w) if (x, y) not in (
 
 man = json.load(open(os.path.join(PACK, "manifest.json"), encoding="utf8"))
 check(man["header"]["version"] == man["modules"][0]["version"], "версия пака одинаковая в header и modules")
-check(man["header"]["version"] > [3, 25, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
+check(man["header"]["version"] > [3, 26, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
 
 mc = os.path.join(ROOT, "RuppimHud.mcpack")
 with zipfile.ZipFile(mc) as z:

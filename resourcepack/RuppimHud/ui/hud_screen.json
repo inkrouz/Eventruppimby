@@ -72,252 +72,12 @@
     ],
     "controls": [
       {
-        "event_1": {
-          "type": "image",
-          "texture": "textures/ui/ruppim_event_plate",
-          "nineslice_size": 5,
-          "size": [
-            9,
-            "100%cm + 5px"
-          ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            -4,
-            3
-          ],
-          "alpha": "@hud.anim_item_name_text_alpha_out",
-          "bindings": [
-            {
-              "binding_name": "#tip_text"
-            },
-            {
-              "binding_type": "view",
-              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§0§1')))",
-              "target_property_name": "#visible",
-              "binding_condition": "always"
-            }
-          ],
-          "controls": [
-            {
-              "event_label": {
-                "type": "label",
-                "anchor_from": "left_middle",
-                "anchor_to": "left_middle",
-                "offset": [
-                  2,
-                  0
-                ],
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "shadow": true,
-                "text_alignment": "left",
-                "font_scale_factor": 0.9,
-                "alpha": "@hud.anim_item_name_text_alpha_out",
-                "text": "#text",
-                "localize": false,
-                "bindings": [
-                  {
-                    "binding_name": "#tip_text"
-                  },
-                  {
-                    "binding_type": "view",
-                    "source_property_name": "(#tip_text - '§0§1§2§r§0§1')",
-                    "target_property_name": "#text"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      },
-      {
-        "event_2": {
-          "type": "image",
-          "texture": "textures/ui/ruppim_event_plate",
-          "nineslice_size": 5,
-          "size": [
-            13,
-            "100%cm + 5px"
-          ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            -4,
-            3
-          ],
-          "alpha": "@hud.anim_item_name_text_alpha_out",
-          "bindings": [
-            {
-              "binding_name": "#tip_text"
-            },
-            {
-              "binding_type": "view",
-              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§0§2')))",
-              "target_property_name": "#visible",
-              "binding_condition": "always"
-            }
-          ],
-          "controls": [
-            {
-              "event_label": {
-                "type": "label",
-                "anchor_from": "left_middle",
-                "anchor_to": "left_middle",
-                "offset": [
-                  2,
-                  0
-                ],
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "shadow": true,
-                "text_alignment": "left",
-                "font_scale_factor": 0.9,
-                "alpha": "@hud.anim_item_name_text_alpha_out",
-                "text": "#text",
-                "localize": false,
-                "bindings": [
-                  {
-                    "binding_name": "#tip_text"
-                  },
-                  {
-                    "binding_type": "view",
-                    "source_property_name": "(#tip_text - '§0§1§2§r§0§2')",
-                    "target_property_name": "#text"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      },
-      {
-        "event_3": {
-          "type": "image",
-          "texture": "textures/ui/ruppim_event_plate",
-          "nineslice_size": 5,
-          "size": [
-            17,
-            "100%cm + 5px"
-          ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            -4,
-            3
-          ],
-          "alpha": "@hud.anim_item_name_text_alpha_out",
-          "bindings": [
-            {
-              "binding_name": "#tip_text"
-            },
-            {
-              "binding_type": "view",
-              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§0§3')))",
-              "target_property_name": "#visible",
-              "binding_condition": "always"
-            }
-          ],
-          "controls": [
-            {
-              "event_label": {
-                "type": "label",
-                "anchor_from": "left_middle",
-                "anchor_to": "left_middle",
-                "offset": [
-                  2,
-                  0
-                ],
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "shadow": true,
-                "text_alignment": "left",
-                "font_scale_factor": 0.9,
-                "alpha": "@hud.anim_item_name_text_alpha_out",
-                "text": "#text",
-                "localize": false,
-                "bindings": [
-                  {
-                    "binding_name": "#tip_text"
-                  },
-                  {
-                    "binding_type": "view",
-                    "source_property_name": "(#tip_text - '§0§1§2§r§0§3')",
-                    "target_property_name": "#text"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      },
-      {
-        "event_4": {
-          "type": "image",
-          "texture": "textures/ui/ruppim_event_plate",
-          "nineslice_size": 5,
-          "size": [
-            20,
-            "100%cm + 5px"
-          ],
-          "anchor_from": "top_right",
-          "anchor_to": "top_right",
-          "offset": [
-            -4,
-            3
-          ],
-          "alpha": "@hud.anim_item_name_text_alpha_out",
-          "bindings": [
-            {
-              "binding_name": "#tip_text"
-            },
-            {
-              "binding_type": "view",
-              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§0§4')))",
-              "target_property_name": "#visible",
-              "binding_condition": "always"
-            }
-          ],
-          "controls": [
-            {
-              "event_label": {
-                "type": "label",
-                "anchor_from": "left_middle",
-                "anchor_to": "left_middle",
-                "offset": [
-                  2,
-                  0
-                ],
-                "color": "$tool_tip_text",
-                "layer": 31,
-                "shadow": true,
-                "text_alignment": "left",
-                "font_scale_factor": 0.9,
-                "alpha": "@hud.anim_item_name_text_alpha_out",
-                "text": "#text",
-                "localize": false,
-                "bindings": [
-                  {
-                    "binding_name": "#tip_text"
-                  },
-                  {
-                    "binding_type": "view",
-                    "source_property_name": "(#tip_text - '§0§1§2§r§0§4')",
-                    "target_property_name": "#text"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      },
-      {
         "event_5": {
           "type": "image",
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            24,
+            10,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -377,7 +137,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            28,
+            12,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -437,7 +197,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            32,
+            14,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -497,7 +257,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            35,
+            16,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -557,7 +317,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            39,
+            18,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -617,7 +377,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            43,
+            20,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -677,7 +437,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            47,
+            22,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -737,7 +497,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            50,
+            24,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -797,7 +557,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            54,
+            26,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -857,7 +617,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            58,
+            28,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -917,7 +677,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            62,
+            30,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -977,7 +737,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            65,
+            32,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1037,7 +797,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            69,
+            34,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1097,7 +857,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            73,
+            36,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1157,7 +917,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            77,
+            38,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1217,7 +977,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            80,
+            40,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1277,7 +1037,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            84,
+            42,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1337,7 +1097,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            88,
+            44,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1397,7 +1157,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            92,
+            46,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1457,7 +1217,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            95,
+            48,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1517,7 +1277,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            99,
+            50,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1577,7 +1337,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            103,
+            52,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1637,7 +1397,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            107,
+            54,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1697,7 +1457,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            110,
+            56,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1757,7 +1517,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            114,
+            58,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1817,7 +1577,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            118,
+            60,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1877,7 +1637,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            122,
+            62,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1937,7 +1697,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            125,
+            64,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -1997,7 +1757,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            129,
+            66,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2057,7 +1817,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            133,
+            68,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2117,7 +1877,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            137,
+            70,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2177,7 +1937,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            140,
+            72,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2237,7 +1997,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            144,
+            74,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2297,7 +2057,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            148,
+            76,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2357,7 +2117,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            152,
+            78,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2417,7 +2177,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            155,
+            80,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2477,7 +2237,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            159,
+            82,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2537,7 +2297,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            163,
+            84,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2597,7 +2357,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            167,
+            86,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2657,7 +2417,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            170,
+            88,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2717,7 +2477,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            174,
+            90,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2777,7 +2537,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            178,
+            92,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2837,7 +2597,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            182,
+            94,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2897,7 +2657,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            185,
+            96,
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -2943,6 +2703,3246 @@
                   {
                     "binding_type": "view",
                     "source_property_name": "(#tip_text - '§0§1§2§r§3§0')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_49": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            98,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§1')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§1')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_50": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            100,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§2')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§2')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_51": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            102,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§3')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§3')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_52": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            104,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§4')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§4')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_53": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            106,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§5')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§5')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_54": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            108,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§6')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§6')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_55": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            110,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§7')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§7')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_56": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            112,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§8')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§8')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_57": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            114,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§9')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§9')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_58": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            116,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§a')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§a')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_59": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            118,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§b')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§b')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_60": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            120,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§c')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§c')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_61": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            122,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§d')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§d')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_62": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            124,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§e')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§e')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_63": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            126,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§3§f')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§3§f')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_64": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            128,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§0')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§0')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_65": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            130,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§1')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§1')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_66": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            132,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§2')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§2')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_67": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            134,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§3')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§3')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_68": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            136,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§4')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§4')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_69": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            138,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§5')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§5')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_70": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            140,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§6')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§6')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_71": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            142,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§7')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§7')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_72": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            144,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§8')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§8')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_73": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            146,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§9')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§9')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_74": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            148,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§a')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§a')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_75": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            150,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§b')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§b')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_76": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            152,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§c')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§c')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_77": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            154,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§d')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§d')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_78": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            156,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§e')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§e')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_79": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            158,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§4§f')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§4§f')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_80": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            160,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§0')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§0')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_81": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            162,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§1')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§1')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_82": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            164,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§2')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§2')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_83": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            166,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§3')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§3')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_84": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            168,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§4')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§4')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_85": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            170,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§5')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§5')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_86": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            172,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§6')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§6')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_87": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            174,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§7')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§7')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_88": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            176,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§8')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§8')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_89": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            178,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§9')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§9')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_90": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            180,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§a')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§a')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_91": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            182,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§b')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§b')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_92": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            184,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§c')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§c')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_93": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            186,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§d')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§d')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_94": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            188,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§e')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§e')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_95": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            190,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§5§f')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§5§f')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_96": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            192,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§6§0')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§6§0')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_97": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            194,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§6§1')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§6§1')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_98": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            196,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§6§2')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§6§2')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_99": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            198,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§6§3')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§6§3')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_100": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            200,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§6§4')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§6§4')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_101": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            202,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§6§5')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§6§5')",
+                    "target_property_name": "#text"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      },
+      {
+        "event_102": {
+          "type": "image",
+          "texture": "textures/ui/ruppim_event_plate",
+          "nineslice_size": 5,
+          "size": [
+            204,
+            "100%cm + 5px"
+          ],
+          "anchor_from": "top_right",
+          "anchor_to": "top_right",
+          "offset": [
+            -4,
+            3
+          ],
+          "alpha": "@hud.anim_item_name_text_alpha_out",
+          "bindings": [
+            {
+              "binding_name": "#tip_text"
+            },
+            {
+              "binding_type": "view",
+              "source_property_name": "(not (#tip_text = (#tip_text - '§0§1§2§r§6§6')))",
+              "target_property_name": "#visible",
+              "binding_condition": "always"
+            }
+          ],
+          "controls": [
+            {
+              "event_label": {
+                "type": "label",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
+                "offset": [
+                  2,
+                  0
+                ],
+                "color": "$tool_tip_text",
+                "layer": 31,
+                "shadow": true,
+                "text_alignment": "left",
+                "font_scale_factor": 0.9,
+                "alpha": "@hud.anim_item_name_text_alpha_out",
+                "text": "#text",
+                "localize": false,
+                "bindings": [
+                  {
+                    "binding_name": "#tip_text"
+                  },
+                  {
+                    "binding_type": "view",
+                    "source_property_name": "(#tip_text - '§0§1§2§r§6§6')",
                     "target_property_name": "#text"
                   }
                 ]
