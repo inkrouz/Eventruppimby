@@ -339,6 +339,11 @@ public class EventsPlugin extends PluginBase implements Listener {
       return s == null ? "" : s.replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1");
    }
 
+   /** Цвет из config.yml для табло: «&a» -> «§a». */
+   String hudCode(String path, String def) {
+      return hudColor(this.getConfig().getString(path, def));
+   }
+
    /** Строки табло для ивента: {заголовок, вторая строка} или null, если для этого состояния табло выключено. */
    String[] hudLines(ActiveEvent ev, String stateKey, String time) {
       cn.nukkit.utils.Config c = this.getConfig();
@@ -380,9 +385,14 @@ public class EventsPlugin extends PluginBase implements Listener {
             .replace("{left}", String.valueOf(ev.hudBlocksLeft()));
          out[i] = Hud.clean(out[i]);
       }
-      if (stateKey.equals("countdown") && ev.state == ActiveEvent.State.COUNTDOWN) {
-         // секунды до открытия дописываются к координатам на плашке
-         out[1] += Hud.SECS + Math.max(0L, (ev.openAt - System.currentTimeMillis() + 999L) / 1000L);
+      // секунды дописываются к координатам на плашке: до открытия - до открытия, после - до конца ивента
+      if (ev.state == ActiveEvent.State.COUNTDOWN) {
+         out[1] += Hud.SECS + ActiveEvent.secondsTo(ev.openAt);
+      } else {
+         long end = ev.hudEndAt();
+         if (end > 0L) {
+            out[1] += Hud.LEFT + ActiveEvent.secondsTo(end);
+         }
       }
       return out;
    }
@@ -558,29 +568,34 @@ public class EventsPlugin extends PluginBase implements Listener {
          String line2 = l[1];
          String secs = "";
          int cut = line2.indexOf(Hud.SECS);
+         boolean opened = cut < 0;
+         if (opened) {
+            cut = line2.indexOf(Hud.LEFT);
+         }
          if (cut >= 0) {
             secs = line2.substring(cut + 1).trim();
             line2 = line2.substring(0, cut);
          }
          String coords = line2.replaceFirst("^(?:§.)*X: (?:§.)*(-?\\d+)\\s+(?:§.)*Y: (?:§.)*(-?\\d+)\\s+(?:§.)*Z: (?:§.)*(-?\\d+)",
             "$1 $2 $3").trim().replaceAll("§.", "");
-         if (!secs.isEmpty() && !coords.isEmpty()) {
-            coords += ": " + secs;
-         }
-         // до открытия (идёт отсчёт) координаты белые, после открытия красные
+         // координаты всегда одним ярким цветом, цвет таймера их не трогает:
+         // фиолетовый до открытия, красный после
          if (!coords.isEmpty()) {
-            coords = (secs.isEmpty() ? "§c" : "§f") + coords;
+            coords = this.hudCode("hud.xyz-color", "&a") + coords;
+            if (!secs.isEmpty()) {
+               coords += ": " + (opened ? this.hudCode("hud.open-color", "&c") : this.hudCode("hud.timer-color", "&u")) + secs;
+            }
          }
          out.add(title);
          out.add(coords);
          return;
       }
       // пробел по краям - отступ текста от края плашки (плашка по ширине текста)
-      l[1] = l[1].replaceAll(Hud.SECS + "\\d*", "");
+      l[1] = l[1].replaceAll("[" + Hud.SECS + Hud.LEFT + "]\\d*", "");
       out.add(" " + (l[0].isEmpty() ? " " : l[0]) + " ");
       // старый серый вид координат («§7x y z») превращаем в белый «X: x  Y: y  Z: z»
       String c = l[1].replaceFirst("^§7(-?\\d+) (-?\\d+) (-?\\d+)$", "§fX: $1  Y: $2  Z: $3");
-      out.add("§r " + (c.isEmpty() ? " " : c) + " ");
+      out.add(" " + (c.isEmpty() ? " " : c.replaceAll("§.", "")) + " ");
    }
 
    private double hudDist(Player p, ActiveEvent ev) {
@@ -1463,10 +1478,48 @@ public class EventsPlugin extends PluginBase implements Listener {
       }
    }
 
+   private boolean protectedBlock(Block b) {
+      return this.protectedAt(b.getLevel(), b.getFloorX(), b.getFloorY(), b.getFloorZ());
+   }
+
    @EventHandler
    public void onPiston(BlockPistonEvent e) {
-      Block b = e.getBlock();
-      if (this.protectedAt(b.getLevel(), b.getFloorX(), b.getFloorY(), b.getFloorZ())) {
+      // проверяем не только сам поршень, но и всё, что он двигает/ломает, и куда двигает (дюп блоков ивента)
+      cn.nukkit.math.BlockFace dir = e.isExtending() ? e.getDirection() : e.getDirection().getOpposite();
+      boolean deny = this.protectedBlock(e.getBlock()) || this.protectedBlock(e.getBlock().getSide(e.getDirection()));
+      for (Block b : e.getBlocks()) {
+         deny |= this.protectedBlock(b) || this.protectedBlock(b.getSide(dir));
+      }
+      for (Block b : e.getDestroyedBlocks()) {
+         deny |= this.protectedBlock(b);
+      }
+      if (deny) {
+         e.setCancelled();
+      }
+   }
+
+   @EventHandler
+   public void onBucketEmpty(cn.nukkit.event.player.PlayerBucketEmptyEvent e) {
+      this.guardBucket(e.getPlayer(), e.getBlockClicked(), e.getBlockFace(), e);
+   }
+
+   @EventHandler
+   public void onBucketFill(cn.nukkit.event.player.PlayerBucketFillEvent e) {
+      this.guardBucket(e.getPlayer(), e.getBlockClicked(), e.getBlockFace(), e);
+   }
+
+   private void guardBucket(Player p, Block b, cn.nukkit.math.BlockFace face, cn.nukkit.event.Cancellable e) {
+      if (this.getConfig().getBoolean("protect-region", true) && !p.hasPermission("events.admin")
+            && (this.protectedBlock(b) || face != null && this.protectedBlock(b.getSide(face)))) {
+         e.setCancelled(true);
+         this.denied(p);
+      }
+   }
+
+   @EventHandler
+   public void onFlow(cn.nukkit.event.block.LiquidFlowEvent e) {
+      // вода и лава снаружи не затекают в постройку
+      if (this.protectedBlock(e.getTo()) && !this.protectedBlock(e.getSource())) {
          e.setCancelled();
       }
    }

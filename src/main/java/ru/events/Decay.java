@@ -491,6 +491,8 @@ public final class Decay implements Listener {
       String line2 = Hud.clean(m(state == State.COUNTDOWN ? "hud-countdown" : "hud-running", "time", "", "x", b[0], "y", b[1], "z", b[2]));
       if (state == State.COUNTDOWN) {
          line2 += Hud.SECS + Math.max(0L, leftSec(nextAt)); // секунды до открытия дописываются к координатам
+      } else {
+         line2 += Hud.LEFT + Math.max(0L, leftSec(endAt)); // после открытия - секунды до конца
       }
       return new String[]{Hud.clean(m("hud-title")), line2};
    }

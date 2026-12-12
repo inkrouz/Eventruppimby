@@ -701,6 +701,43 @@ public class ActiveEvent {
       }
    }
 
+   static long secondsTo(long at) {
+      return Math.max(0L, (at - System.currentTimeMillis() + 999L) / 1000L);
+   }
+
+   /** когда открытый ивент закончится (для табло) или 0, если срока нет */
+   long hudEndAt() {
+      if (this.isBlockMode()) {
+         return 0L;
+      }
+      if (!this.isRaid()) {
+         return this.endAt;
+      }
+      if (this.closeAt > 0L) {
+         return this.closeAt;
+      }
+      return this.d.maxLife > 0 ? this.bornAt + (long)this.d.maxLife * 1000L : 0L;
+   }
+
+   /** чистит лут в настоящих сундуках постройки, чтобы его не забрали без ключа после конца ивента */
+   private void wipeRaidChests() {
+      if (!this.isRaid()) {
+         return;
+      }
+      for (ActiveEvent.Slot s : this.slots) {
+         if (s.p.isContainer()) {
+            BlockEntity be = this.level.getBlockEntity(new Vector3((double)s.x, (double)s.y, (double)s.z));
+            if (be instanceof InventoryHolder) {
+               Inventory inv = ((InventoryHolder)be).getInventory();
+               for (Player p : new ArrayList<>(inv.getViewers())) {
+                  p.removeWindow(inv);
+               }
+               inv.clearAll();
+            }
+         }
+      }
+   }
+
    /** сколько целых (не сломанных) блоков в режиме блоков */
    int hudBlocksLeft() {
       int n = 0;
@@ -853,6 +890,7 @@ public class ActiveEvent {
 
          this.closeMenus();
          this.killMobs();
+         this.wipeRaidChests();
 
          for (BlockEntity be : this.created) {
             if (be instanceof InventoryHolder) {
@@ -923,6 +961,7 @@ public class ActiveEvent {
 
          this.closeMenus();
          this.killMobs();
+         this.wipeRaidChests();
          this.plugin.active.remove(this.instKey);
       }
    }

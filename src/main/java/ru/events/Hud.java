@@ -16,6 +16,8 @@ public final class Hud {
    public static final String TAG = "§0§1§2§r";
    /** служебный разделитель в строке координат: после него идут секунды до открытия (дописываются на плашку) */
    public static final String SECS = "\u0001";
+   /** то же после открытия: секунды до конца ивента (на плашке другим цветом) */
+   public static final String LEFT = "\u0002";
    /** максимальная длина названия на табло (символов без цветовых кодов); столько плашек в паке */
    static final int MAXN = 48;
 
@@ -68,12 +70,6 @@ public final class Hud {
       }
       return s.replaceAll("\\s*(?:§.)*\\|(?:\\s*§.)*\\s*$", "");
    }
-
-   /** убирает цветовые коды § и & (клиент считает их в ширине плашки): цвет текста задаёт ресурспак */
-   private static String stripCodes(String s) {
-      return s.replaceAll("[§&][0-9a-fk-orA-FK-OR]", "");
-   }
-
 
    /** Цвета для выбора в настройках ивента: коды и названия. */
    static final String[] COLOR_CODES = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"};
@@ -237,11 +233,9 @@ public final class Hud {
       }
       if (part.length > 1) {
          String raw = trim(part[1].replace('\n', ' '));
-         // в координатах остаётся один цвет в самом начале, остальные коды вырезаются
-         String lead = raw.matches("(?s)^§[0-9a-fA-F].*") ? raw.substring(0, 2) : "";
-         String coords = raw.isEmpty() ? "" : lead + trim(stripCodes(raw));
-         if (!coords.isEmpty()) {
-            p.sendActionBar(coords);
+         // цвета координат и таймера уже расставил плагин (EventsPlugin.addHud)
+         if (!raw.isEmpty()) {
+            p.sendActionBar(raw);
          }
       }
       this.shown.add(p.getUniqueId());

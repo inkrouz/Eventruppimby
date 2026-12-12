@@ -22,6 +22,10 @@ hud:
   title-color: "auto"
   rarity-color: "&6"
   coords-color: "&6"
+  # плашка координат: цвет координат, таймера до открытия и таймера после открытия (до конца ивента)
+  xyz-color: "&a"
+  timer-color: "&u"
+  open-color: "&c"
   # название с градиентом по буквам и переливом; палитры: purple, gold, aqua, red, green
   title-gradient: true
   title-palette: purple
