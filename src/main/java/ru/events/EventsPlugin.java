@@ -336,7 +336,7 @@ public class EventsPlugin extends PluginBase implements Listener {
    }
 
    private static String hudColor(String s) {
-      return s == null ? "" : s.replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1");
+      return s == null ? "" : s.replaceAll("&([0-9a-uA-U])", "§$1");
    }
 
    /** Цвет из config.yml для табло: «&a» -> «§a». */

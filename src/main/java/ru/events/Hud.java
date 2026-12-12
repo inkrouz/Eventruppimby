@@ -29,7 +29,7 @@ public final class Hud {
    }
 
    /** ширина символа в единицах интерфейса при шрифте 0.9: кириллица шире латиницы, цифр и скобок */
-   private static final double CYR = 4.10;
+   private static final double CYR = 3.67;
    private static final double ASC = 2.93;
 
    /** ширина плашки под видимый текст (без цветовых кодов), чётное число единиц */
