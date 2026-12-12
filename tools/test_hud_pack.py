@@ -48,7 +48,7 @@ for root in ("hud_actionbar_text", "hud_tip_text"):
     plates[root] = ev
     label_name, label = first(ev["controls"][0])
     check(ev["type"] == "image" and ev["texture"].endswith("ruppim_event_plate"), f"{root}: плашка - image с текстурой плашки")
-    check(len(ev["controls"]) == 1 and label["type"] == "label", f"{root}: текст лежит ВНУТРИ плашки (а не рядом)")
+    check(len(ev["controls"]) == (2 if root == "hud_tip_text" else 1) and label["type"] == "label", f"{root}: текст лежит ВНУТРИ плашки (а не рядом)")
     if False:
         check(label["anchor_from"] == "left_middle" and label["anchor_to"] == "left_middle", f"{root}: текст прижат к левому краю плашки")
     else:
@@ -83,7 +83,7 @@ check(all(a[y][x] == full for y in range(h) for x in range(w) if (x, y) not in (
 
 man = json.load(open(os.path.join(PACK, "manifest.json"), encoding="utf8"))
 check(man["header"]["version"] == man["modules"][0]["version"], "версия пака одинаковая в header и modules")
-check(man["header"]["version"] > [3, 20, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
+check(man["header"]["version"] > [3, 21, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
 
 mc = os.path.join(ROOT, "RuppimHud.mcpack")
 with zipfile.ZipFile(mc) as z:

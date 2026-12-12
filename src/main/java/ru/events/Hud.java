@@ -58,7 +58,7 @@ public final class Hud {
     */
    public void show(Player p, String text) {
       String[] part = text.split("\n", 2);
-      String title = trim(stripCodes(part[0]));
+      String title = trim(part[0].replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1"));
       if (!title.isEmpty()) {
          p.sendTip(TAG + title);
       }
