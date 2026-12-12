@@ -229,10 +229,7 @@ public final class Hud {
       String title = cut(trim(part[0].replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1")), MAXN);
       if (!title.isEmpty()) {
          // метка несёт ширину названия: пак показывает плашку нужной ширины (цвета любые и в любом числе)
-         String plain = title.replaceAll("§.", "");
-         // жирный шрифт шире: добавляем примерно 0.6 единицы на символ (tag принимает чётную ширину до 204)
-         int bold = title.contains("§l") ? (int) Math.ceil(plain.length() * 0.6 / 2) * 2 : 0;
-         p.sendTip(tag(plateUnits(plain) + bold) + title);
+         p.sendTip(tag(plateUnits(title.replaceAll("§.", ""))) + title);
       }
       if (part.length > 1) {
          String raw = trim(part[1].replace('\n', ' '));
