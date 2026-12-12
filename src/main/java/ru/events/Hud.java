@@ -28,6 +28,11 @@ public final class Hud {
       return s.replaceAll("\\s*(?:§.)*\\|(?:\\s*§.)*\\s*$", "");
    }
 
+   /** убирает цветовые коды § и & (клиент считает их в ширине плашки): цвет текста задаёт ресурспак */
+   private static String stripCodes(String s) {
+      return s.replaceAll("[§&][0-9a-fk-orA-FK-OR]", "");
+   }
+
    /** убирает пробелы и пустые цветовые коды по краям, иначе текст съезжает от центра плашки */
    private static String trim(String s) {
       String text = s.replaceFirst("(?:\\s|§.)+$", "");
@@ -53,13 +58,12 @@ public final class Hud {
     */
    public void show(Player p, String text) {
       String[] part = text.split("\n", 2);
-      String title = trim(part[0]);
+      String title = trim(stripCodes(part[0]));
       if (!title.isEmpty()) {
          p.sendTip(TAG + title);
       }
       if (part.length > 1) {
-         // цветовые коды клиент считает в ширине actionbar-плашки, поэтому координаты шлём без них (цвет задаёт пак)
-         String coords = trim(part[1].replace('\n', ' ')).replaceAll("§.", "").trim();
+         String coords = trim(stripCodes(part[1].replace('\n', ' ')));
          if (!coords.isEmpty()) {
             p.sendActionBar(coords);
          }
