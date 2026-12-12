@@ -563,9 +563,13 @@ public class EventsPlugin extends PluginBase implements Listener {
             line2 = line2.substring(0, cut);
          }
          String coords = line2.replaceFirst("^(?:§.)*X: (?:§.)*(-?\\d+)\\s+(?:§.)*Y: (?:§.)*(-?\\d+)\\s+(?:§.)*Z: (?:§.)*(-?\\d+)",
-            hudColor(this.getConfig().getString("hud.coords-color", "&6")) + "$1 $2 $3").trim();
+            "$1 $2 $3").trim().replaceAll("§.", "");
          if (!secs.isEmpty() && !coords.isEmpty()) {
             coords += ": " + secs;
+         }
+         // до открытия (идёт отсчёт) координаты белые, после открытия красные
+         if (!coords.isEmpty()) {
+            coords = (secs.isEmpty() ? "§c" : "§f") + coords;
          }
          out.add(title);
          out.add(coords);

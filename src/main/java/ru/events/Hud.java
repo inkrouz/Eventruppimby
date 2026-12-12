@@ -236,7 +236,10 @@ public final class Hud {
          p.sendTip(tag(plateUnits(title.replaceAll("§.", ""))) + title);
       }
       if (part.length > 1) {
-         String coords = trim(stripCodes(part[1].replace('\n', ' ')));
+         String raw = trim(part[1].replace('\n', ' '));
+         // в координатах остаётся один цвет в самом начале, остальные коды вырезаются
+         String lead = raw.matches("(?s)^§[0-9a-fA-F].*") ? raw.substring(0, 2) : "";
+         String coords = raw.isEmpty() ? "" : lead + trim(stripCodes(raw));
          if (!coords.isEmpty()) {
             p.sendActionBar(coords);
          }
