@@ -51,7 +51,7 @@ for root in ("hud_actionbar_text", "hud_tip_text"):
     check(len(ev["controls"]) == 1 and label["type"] == "label", f"{root}: текст лежит ВНУТРИ плашки (а не рядом)")
     check(label["anchor_from"] == "center" and label["anchor_to"] == "center", f"{root}: текст привязан к центру плашки")
     # у названия метка на 2px шире видимого текста справа, это гасится смещением на 1px (текст по центру плашки)
-    want = [1, 0] if root == "hud_actionbar_text" else [0, 0]
+    want = [0, 0]
     check(label.get("offset", [0, 0]) == want, f"{root}: смещение текста от центра {want}")
     check(label["text_alignment"] == "center", f"{root}: текст выровнен по центру")
     check(ev["anchor_from"] == "top_right" and ev["anchor_to"] == "top_right", f"{root}: плашка в правом верхнем углу")
@@ -80,7 +80,7 @@ check(all(a[y][x] == full for y in range(h) for x in range(w) if (x, y) not in (
 
 man = json.load(open(os.path.join(PACK, "manifest.json"), encoding="utf8"))
 check(man["header"]["version"] == man["modules"][0]["version"], "версия пака одинаковая в header и modules")
-check(man["header"]["version"] > [3, 16, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
+check(man["header"]["version"] > [3, 17, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
 
 mc = os.path.join(ROOT, "RuppimHud.mcpack")
 with zipfile.ZipFile(mc) as z:
