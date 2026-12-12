@@ -19,14 +19,14 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            "100%c + 4px",
-            "100%c + 3px"
+            "100%c + 8px",
+            "100%c + 12px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
             -4,
-            3
+            5
           ],
           "alpha": "@hud.anim_actionbar_text_alpha_out",
           "controls": [
@@ -43,7 +43,7 @@
                 "layer": 31,
                 "shadow": true,
                 "text_alignment": "center",
-                "font_scale_factor": 0.8,
+                "font_scale_factor": 1.0,
                 "alpha": "@hud.anim_actionbar_text_alpha_out",
                 "text": "$actionbar_text",
                 "localize": false
@@ -74,13 +74,13 @@
           "nineslice_size": 5,
           "size": [
             "100%cm + 10px",
-            "100%cm + 8px"
+            "100%cm + 12px"
           ],
           "anchor_from": "top_right",
           "anchor_to": "top_right",
           "offset": [
             -4,
-            17
+            29
           ],
           "alpha": "@hud.anim_item_name_text_alpha_out",
           "bindings": [
@@ -108,7 +108,7 @@
                 "layer": 31,
                 "shadow": true,
                 "text_alignment": "center",
-                "font_scale_factor": 0.85,
+                "font_scale_factor": 1.0,
                 "alpha": "@hud.anim_item_name_text_alpha_out",
                 "text": "#text",
                 "localize": false,

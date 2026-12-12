@@ -57,14 +57,14 @@ for root in ("hud_actionbar_text", "hud_tip_text"):
     check(ev["anchor_from"] == "top_right" and ev["anchor_to"] == "top_right", f"{root}: плашка в правом верхнем углу")
     pw, ph = pad(ev["size"][0]), pad(ev["size"][1])
     check(pw is not None and 0 <= pw <= 12, f"{root}: ширина плашки = текст + {pw}px")
-    check(ph is not None and 2 <= ph <= 10, f"{root}: высота плашки = текст + {ph}px")
+    check(ph is not None and 2 <= ph <= 14, f"{root}: высота плашки = текст + {ph}px")
 
 check(pad(plates["hud_actionbar_text"]["size"][0]) < pad(plates["hud_tip_text"]["size"][0]),
       "плашка названия плотнее под текст, чем плашка координат")
 check(pad(plates["hud_actionbar_text"]["size"][1]) <= pad(plates["hud_tip_text"]["size"][1]),
       "плашка координат крупнее плашки названия")
-check(next(iter(plates["hud_tip_text"]["controls"][0].values()))["font_scale_factor"] < 1.0,
-      "текст координат мельче обычного")
+check(next(iter(plates["hud_tip_text"]["controls"][0].values()))["font_scale_factor"] <= 1.0,
+      "текст координат не крупнее обычного")
 y1, y2 = plates["hud_actionbar_text"]["offset"][1], plates["hud_tip_text"]["offset"][1]
 check(plates["hud_actionbar_text"]["offset"][0] == plates["hud_tip_text"]["offset"][0] and plates["hud_actionbar_text"]["offset"][0] < 0,
       "обе плашки сдвинуты влево от края и стоят вровень справа")
@@ -80,7 +80,7 @@ check(all(a[y][x] == full for y in range(h) for x in range(w) if (x, y) not in (
 
 man = json.load(open(os.path.join(PACK, "manifest.json"), encoding="utf8"))
 check(man["header"]["version"] == man["modules"][0]["version"], "версия пака одинаковая в header и modules")
-check(man["header"]["version"] > [3, 15, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
+check(man["header"]["version"] > [3, 16, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
 
 mc = os.path.join(ROOT, "RuppimHud.mcpack")
 with zipfile.ZipFile(mc) as z:
