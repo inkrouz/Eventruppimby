@@ -13,6 +13,10 @@ public class EventData {
    public String world = "";
    public int duration = 300;
    public int rarity = 20;
+   /** цвета названия на табло: коды 0-9a-f; пусто = автоматически */
+   public String hudColor = "";
+   public String hudRarityColor = "";
+   public String hudWords = "";
    public int delay = 60;
    public boolean hasOrigin;
    public boolean hasStructure;
@@ -88,6 +92,9 @@ public class EventData {
          d.world = c.getString("world", "");
          d.duration = c.getInt("duration", 300);
          d.rarity = clampRarity(c.getInt("rarity", 20));
+         d.hudColor = c.getString("hudColor", "");
+         d.hudRarityColor = c.getString("hudRarityColor", "");
+         d.hudWords = c.getString("hudWords", "");
          d.delay = c.getInt("delay", 60);
          d.hasOrigin = c.getBoolean("hasOrigin", false);
          d.hasStructure = c.getBoolean("hasStructure", false);
@@ -205,6 +212,9 @@ public class EventData {
       c.set("world", this.world);
       c.set("duration", this.duration);
       c.set("rarity", this.rarity);
+      c.set("hudColor", this.hudColor);
+      c.set("hudRarityColor", this.hudRarityColor);
+      c.set("hudWords", this.hudWords);
       c.set("delay", this.delay);
       c.set("hasOrigin", this.hasOrigin);
       c.set("hasStructure", this.hasStructure);

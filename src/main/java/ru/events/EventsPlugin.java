@@ -360,7 +360,15 @@ public class EventsPlugin extends PluginBase implements Listener {
       // стандартный цвет названия (его плагин ставит сам при создании) не считается «своим»
       String raw = ev.d.title;
       boolean standard = !raw.contains("§") || raw.matches("§l§[d6b][^§]*");
-      if (standard) {
+      boolean chosen = !ev.d.hudColor.isEmpty() || !ev.d.hudRarityColor.isEmpty() || !ev.d.hudWords.isEmpty();
+      if (chosen) {
+         // цвета выбраны в настройках ивента: красим по словам, свои коды из названия не нужны
+         String plain = raw.replaceAll("§.", "");
+         String line = this.fill(out[0].replace("{title}", plain), ev, time).replaceAll("[§&][0-9a-fk-orA-FK-OR]", "").trim();
+         String main = ev.d.hudColor.isEmpty() ? hudColor(this.titleColor(ev)).replace("§", "") : ev.d.hudColor;
+         String rar = ev.d.hudRarityColor.isEmpty() ? hudColor(this.getConfig().getString("hud.rarity-color", "&6")).replace("§", "") : ev.d.hudRarityColor;
+         out[0] = line.isEmpty() ? line : Hud.colorize(line, ev.d.hudWords, main, rar);
+      } else if (standard) {
          String plain = raw.replaceAll("§.", "");
          String line = this.fill(out[0].replace("{title}", plain), ev, time).trim();
          out[0] = line.isEmpty() || line.contains("§") || line.contains("&") ? line : this.paint(line, this.titleColor(ev));

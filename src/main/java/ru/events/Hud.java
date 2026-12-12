@@ -33,6 +33,137 @@ public final class Hud {
       return s.replaceAll("[§&][0-9a-fk-orA-FK-OR]", "");
    }
 
+
+   /** Цвета для выбора в настройках ивента: коды и названия. */
+   static final String[] COLOR_CODES = {"0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "a", "b", "c", "d", "e", "f"};
+   static final String[] COLOR_NAMES = {
+      "§0Чёрный", "§1Тёмно-синий", "§2Тёмно-зелёный", "§3Бирюзовый", "§4Тёмно-красный", "§5Фиолетовый", "§6Золотой", "§7Серый",
+      "§8Тёмно-серый", "§9Синий", "§aЗелёный", "§bГолубой", "§cКрасный", "§dРозовый", "§eЖёлтый", "§fБелый"
+   };
+
+   /** Из строки вида «5 6 c» оставляет только допустимые коды цвета. */
+   static String parseWords(String s) {
+      StringBuilder sb = new StringBuilder();
+      for (String t : s.replace("&", " ").replace("§", " ").replace(",", " ").trim().split("\\s+")) {
+         if (t.length() == 1 && "0123456789abcdefABCDEF".indexOf(t.charAt(0)) >= 0) {
+            sb.append(sb.length() > 0 ? " " : "").append(Character.toLowerCase(t.charAt(0)));
+         }
+      }
+      return sb.toString();
+   }
+
+   /**
+    * Красит название по словам. words - коды по порядку слов (последний повторяется); если пусто,
+    * слова вне скобок красятся в main, а слова в скобках - в rarity.
+    */
+   static String colorize(String plain, String words, String main, String rarity) {
+      String[] w = words.isEmpty() ? new String[0] : words.split(" ");
+      StringBuilder out = new StringBuilder();
+      int i = 0;
+      boolean bracket = false;
+      for (String tok : plain.split(" ")) {
+         if (tok.startsWith("(")) {
+            bracket = true;
+         }
+         String code = w.length > 0 ? w[Math.min(i, w.length - 1)] : (bracket ? rarity : main);
+         out.append("§").append(code).append(tok).append(" ");
+         if (tok.endsWith(")")) {
+            bracket = false;
+         }
+         i++;
+      }
+      return out.toString().trim();
+   }
+
+   private static final class Seg {
+      String style = "";
+      String color = "f";
+      StringBuilder text = new StringBuilder();
+   }
+
+   /**
+    * Приводит название к ровно 4 цветовым отрезкам (1 в начале + 3 внутри строки).
+    * Клиент считает каждый код внутри строки в ширину плашки, а плашка вычитает ровно 3 таких кода:
+    * при другом числе кодов плашка вышла бы шире или уже текста.
+    */
+   static String normalize(String s) {
+      java.util.List<Seg> segs = new java.util.ArrayList<>();
+      String color = "f";
+      String style = "";
+      Seg cur = null;
+      for (int i = 0; i < s.length(); i++) {
+         char ch = s.charAt(i);
+         if (ch == '§' && i + 1 < s.length()) {
+            char c = Character.toLowerCase(s.charAt(++i));
+            if (c == 'r') {
+               color = "f";
+               style = "";
+            } else if ("klmno".indexOf(c) >= 0) {
+               if (!style.contains("§" + c)) {
+                  style += "§" + c;
+               }
+            } else if ("0123456789abcdef".indexOf(c) >= 0) {
+               color = String.valueOf(c);
+            }
+            cur = null;
+            continue;
+         }
+         if (cur == null || !cur.color.equals(color) || !cur.style.equals(style)) {
+            cur = new Seg();
+            cur.color = color;
+            cur.style = style;
+            segs.add(cur);
+         }
+         cur.text.append(ch);
+      }
+      // соседние отрезки одного цвета склеиваем
+      for (int i = segs.size() - 1; i > 0; i--) {
+         Seg a = segs.get(i - 1);
+         Seg b = segs.get(i);
+         if (a.color.equals(b.color)) {
+            a.text.append(b.text);
+            segs.remove(i);
+         }
+      }
+      if (segs.isEmpty()) {
+         return "";
+      }
+      // лишние отрезки (больше 4) сливаем в четвёртый
+      while (segs.size() > 4) {
+         Seg a = segs.get(3);
+         a.text.append(segs.get(4).text);
+         segs.remove(4);
+      }
+      // недостающие добираем: отщепляем первый символ самого длинного отрезка с тем же цветом
+      while (segs.size() < 4) {
+         int best = -1;
+         for (int i = 0; i < segs.size(); i++) {
+            if (segs.get(i).text.length() >= 2 && (best < 0 || segs.get(i).text.length() > segs.get(best).text.length())) {
+               best = i;
+            }
+         }
+         if (best < 0) {
+            break;
+         }
+         Seg a = segs.get(best);
+         Seg head = new Seg();
+         head.color = a.color;
+         head.style = a.style;
+         head.text.append(a.text.charAt(0));
+         a.text.deleteCharAt(0);
+         segs.add(best, head);
+      }
+      StringBuilder out = new StringBuilder();
+      for (int i = 0; i < segs.size(); i++) {
+         Seg g = segs.get(i);
+         if (i == 0) {
+            out.append(g.style);
+         }
+         out.append("§").append(g.color).append(g.text);
+      }
+      return out.toString();
+   }
+
    /** убирает пробелы и пустые цветовые коды по краям, иначе текст съезжает от центра плашки */
    private static String trim(String s) {
       String text = s.replaceFirst("(?:\\s|§.)+$", "");
@@ -58,7 +189,7 @@ public final class Hud {
     */
    public void show(Player p, String text) {
       String[] part = text.split("\n", 2);
-      String title = trim(part[0].replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1"));
+      String title = normalize(trim(part[0].replaceAll("&([0-9a-fk-orA-FK-OR])", "§$1")));
       if (!title.isEmpty()) {
          p.sendTip(TAG + title);
       }

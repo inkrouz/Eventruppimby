@@ -891,6 +891,22 @@ public class Gui {
       });
    }
 
+   private static List<String> colorList(String first) {
+      List<String> l = new ArrayList<>();
+      l.add(first);
+      l.addAll(Arrays.asList(Hud.COLOR_NAMES));
+      return l;
+   }
+
+   private static int colorIndex(String code) {
+      for (int i = 0; i < Hud.COLOR_CODES.length; i++) {
+         if (Hud.COLOR_CODES[i].equals(code)) {
+            return i + 1;
+         }
+      }
+      return 0;
+   }
+
    private void settings(Player p, EventData d) {
       this.custom(
          p,
@@ -913,7 +929,10 @@ public class Gui {
             new ElementInput("Зона: предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn)),
             new ElementToggle("Табло этого ивента в углу экрана", d.hud),
             new ElementInput("Ценность мистика (1–100): выше = реже при автозапуске", "20", String.valueOf(d.rarity)),
-            new ElementToggle("Входит в накат («Запуск ивентов»)", d.auto)
+            new ElementToggle("Входит в накат («Запуск ивентов»)", d.auto),
+            new ElementDropdown("Цвет названия на табло", colorList("Авто (плагин выберет сам)"), colorIndex(d.hudColor)),
+            new ElementDropdown("Цвет слова в скобках, например (Легендарный)", colorList("По умолчанию (золотой)"), colorIndex(d.hudRarityColor)),
+            new ElementInput("Цвета по словам, по порядку через пробел (пример: 5 6 c). Пусто = выбор выше", "5 6 c", d.hudWords)
          ),
          r -> {
             boolean wasRegen = d.isRegen();
@@ -963,6 +982,11 @@ public class Gui {
             d.hud = r.getToggleResponse(15);
             d.rarity = EventData.clampRarity(inum(in(r, 16), d.rarity));
             d.auto = r.getToggleResponse(17);
+            int c1 = r.getDropdownResponse(18).getElementID();
+            int c2 = r.getDropdownResponse(19).getElementID();
+            d.hudColor = c1 <= 0 ? "" : Hud.COLOR_CODES[c1 - 1];
+            d.hudRarityColor = c2 <= 0 ? "" : Hud.COLOR_CODES[c2 - 1];
+            d.hudWords = Hud.parseWords(in(r, 20));
             this.save(d);
             if (wasRegen && !d.isRegen()) {
                this.pl.regen.stop(d, false);

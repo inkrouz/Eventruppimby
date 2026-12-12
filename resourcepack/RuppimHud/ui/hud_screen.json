@@ -77,7 +77,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            "100%cm - 8px",
+            "100%cm - 9px",
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
