@@ -215,9 +215,6 @@ public class ActiveEvent {
       } catch (Throwable t) {
          this.plugin.getLogger().error("[" + this.d.name + "] ошибка расстановки", t);
       }
-      if (this.d.announce && !this.d.eternal) {
-         Notify.title(this.plugin, "§6§lИВЕНТ", this.d.title + " §7| §f" + this.cx + " " + this.cy + " " + this.cz);
-      }
       if (this.isBlockMode()) {
          this.state = ActiveEvent.State.OPEN;
          this.tick();
