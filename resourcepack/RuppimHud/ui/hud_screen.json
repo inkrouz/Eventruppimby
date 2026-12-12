@@ -77,7 +77,7 @@
           "texture": "textures/ui/ruppim_event_plate",
           "nineslice_size": 5,
           "size": [
-            "100%cm + 5px",
+            "90%cm + 5px",
             "100%cm + 5px"
           ],
           "anchor_from": "top_right",
@@ -102,16 +102,16 @@
             {
               "event_label": {
                 "type": "label",
-                "anchor_from": "center",
-                "anchor_to": "center",
+                "anchor_from": "left_middle",
+                "anchor_to": "left_middle",
                 "offset": [
-                  0,
+                  3,
                   0
                 ],
                 "color": "$tool_tip_text",
                 "layer": 31,
                 "shadow": true,
-                "text_alignment": "center",
+                "text_alignment": "left",
                 "font_scale_factor": 0.9,
                 "alpha": "@hud.anim_item_name_text_alpha_out",
                 "text": "#text",

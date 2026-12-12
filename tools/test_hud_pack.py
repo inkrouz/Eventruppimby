@@ -19,9 +19,9 @@ def first(ctrl_list):
 
 
 def pad(expr):
-    if re.fullmatch(r"100%cm?", expr):
+    if re.fullmatch(r"\d+%cm?", expr):
         return 0
-    m = re.fullmatch(r"100%cm?\s*\+\s*(\d+)px", expr)
+    m = re.fullmatch(r"\d+%cm?\s*\+\s*(\d+)px", expr)
     return int(m.group(1)) if m else None
 
 
@@ -49,11 +49,14 @@ for root in ("hud_actionbar_text", "hud_tip_text"):
     label_name, label = first(ev["controls"][0])
     check(ev["type"] == "image" and ev["texture"].endswith("ruppim_event_plate"), f"{root}: плашка - image с текстурой плашки")
     check(len(ev["controls"]) == 1 and label["type"] == "label", f"{root}: текст лежит ВНУТРИ плашки (а не рядом)")
-    check(label["anchor_from"] == "center" and label["anchor_to"] == "center", f"{root}: текст привязан к центру плашки")
+    if root == "hud_tip_text":  # название: кириллицу клиент меряет ~11% шире, поэтому плашка 90% и текст прижат к левому краю
+        check(label["anchor_from"] == "left_middle" and label["anchor_to"] == "left_middle", f"{root}: текст прижат к левому краю плашки")
+    else:
+        check(label["anchor_from"] == "center" and label["anchor_to"] == "center", f"{root}: текст привязан к центру плашки")
     # у названия метка на 2px шире видимого текста справа, это гасится смещением на 1px (текст по центру плашки)
-    want = [0, 0]
-    check(label.get("offset", [0, 0]) == want, f"{root}: смещение текста от центра {want}")
-    check(label["text_alignment"] == "center", f"{root}: текст выровнен по центру")
+    want = [3, 0] if root == "hud_tip_text" else [0, 0]
+    check(label.get("offset", [0, 0]) == want, f"{root}: смещение текста {want}")
+    check(label["text_alignment"] == ("left" if root == "hud_tip_text" else "center"), f"{root}: выравнивание текста")
     check(ev["anchor_from"] == "top_right" and ev["anchor_to"] == "top_right", f"{root}: плашка в правом верхнем углу")
     pw, ph = pad(ev["size"][0]), pad(ev["size"][1])
     check(pw is not None and 0 <= pw <= 12, f"{root}: ширина плашки = текст + {pw}px")
@@ -80,7 +83,7 @@ check(all(a[y][x] == full for y in range(h) for x in range(w) if (x, y) not in (
 
 man = json.load(open(os.path.join(PACK, "manifest.json"), encoding="utf8"))
 check(man["header"]["version"] == man["modules"][0]["version"], "версия пака одинаковая в header и modules")
-check(man["header"]["version"] > [3, 18, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
+check(man["header"]["version"] > [3, 19, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
 
 mc = os.path.join(ROOT, "RuppimHud.mcpack")
 with zipfile.ZipFile(mc) as z:
