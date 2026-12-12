@@ -83,7 +83,7 @@ check(all(a[y][x] == full for y in range(h) for x in range(w) if (x, y) not in (
 
 man = json.load(open(os.path.join(PACK, "manifest.json"), encoding="utf8"))
 check(man["header"]["version"] == man["modules"][0]["version"], "версия пака одинаковая в header и modules")
-check(man["header"]["version"] > [3, 21, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
+check(man["header"]["version"] > [3, 22, 0], f"версия пака поднята ({man['header']['version']}), клиент подхватит новую")
 
 mc = os.path.join(ROOT, "RuppimHud.mcpack")
 with zipfile.ZipFile(mc) as z:
@@ -93,5 +93,19 @@ with zipfile.ZipFile(mc) as z:
             full_p = os.path.join(base, f)
             rel = os.path.relpath(full_p, PACK).replace(os.sep, "/")
             check(rel in names and z.read(rel) == open(full_p, "rb").read(), f"в RuppimHud.mcpack актуальный {rel}")
+
+# выражения биндингов: вычитание только в скобках, скобки сбалансированы (цепочка a - b - c клиент не принимает)
+def walk(o):
+    if isinstance(o, dict):
+        for k, v in o.items():
+            if k == "source_property_name" and isinstance(v, str):
+                yield v
+            yield from walk(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from walk(v)
+
+for ex in walk(ui):
+    check(ex.count("(") == ex.count(")") and not re.search(r"'\s*-\s*'[^()]*'\s*-\s*'", ex), "биндинг со скобками: " + ex[:50])
 
 sys.exit(1 if FAILS else 0)
