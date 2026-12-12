@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Мини-табло в правом верхнем углу: название (actionbar) и координаты (tip с меткой TAG),
+ * Мини-табло в правом верхнем углу: название (tip с меткой TAG) и координаты (actionbar без цветовых кодов),
  * ресурспак RuppimHud рисует их двумя отдельными полупрозрачными плашками; прочие tip-сообщения - как обычно.
  * Чтобы убрать табло, достаточно перестать его слать.
  */
@@ -48,19 +48,20 @@ public final class Hud {
 
    /**
     * показать/обновить табло; text - «название\nкоординаты».
-    * Название - actionbar'ом, координаты - tip'ом с меткой TAG: пак RuppimHud рисует их
+    * Название - tip'ом с меткой TAG, координаты - actionbar'ом: пак RuppimHud рисует их
     * двумя отдельными плашками в правом верхнем углу (название сверху, координаты под ним).
     */
    public void show(Player p, String text) {
       String[] part = text.split("\n", 2);
       String title = trim(part[0]);
       if (!title.isEmpty()) {
-         p.sendActionBar(title);
+         p.sendTip(TAG + title);
       }
       if (part.length > 1) {
-         String coords = trim(part[1].replace('\n', ' '));
+         // цветовые коды клиент считает в ширине actionbar-плашки, поэтому координаты шлём без них (цвет задаёт пак)
+         String coords = trim(part[1].replace('\n', ' ')).replaceAll("§.", "").trim();
          if (!coords.isEmpty()) {
-            p.sendTip(TAG + coords);
+            p.sendActionBar(coords);
          }
       }
       this.shown.add(p.getUniqueId());
