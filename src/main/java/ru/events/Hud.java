@@ -14,6 +14,8 @@ import java.util.UUID;
 public final class Hud {
    /** Должна совпадать с меткой в resourcepack/RuppimHud/ui/hud_screen.json */
    public static final String TAG = "§0§1§2§r";
+   /** служебный разделитель в строке координат: после него идут секунды до открытия (дописываются на плашку) */
+   public static final String SECS = "\u0001";
    /** максимальная длина названия на табло (символов без цветовых кодов); столько плашек в паке */
    static final int MAXN = 48;
 

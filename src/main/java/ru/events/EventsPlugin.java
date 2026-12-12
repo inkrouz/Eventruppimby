@@ -380,6 +380,10 @@ public class EventsPlugin extends PluginBase implements Listener {
             .replace("{left}", String.valueOf(ev.hudBlocksLeft()));
          out[i] = Hud.clean(out[i]);
       }
+      if (stateKey.equals("countdown") && ev.state == ActiveEvent.State.COUNTDOWN) {
+         // секунды до открытия дописываются к координатам на плашке
+         out[1] += Hud.SECS + Math.max(0L, (ev.openAt - System.currentTimeMillis() + 999L) / 1000L);
+      }
       return out;
    }
 
@@ -551,13 +555,24 @@ public class EventsPlugin extends PluginBase implements Listener {
             title = this.paint(title, "auto".equalsIgnoreCase(color) ? "&5" : color);
          }
          // старый вид «X: 1 Y: 2 Z: 3» превращается в «1, 3», любая другая строка line2 выводится как написана
-         String coords = l[1].replaceFirst("^(?:§.)*X: (?:§.)*(-?\\d+)\\s+(?:§.)*Y: (?:§.)*-?\\d+\\s+(?:§.)*Z: (?:§.)*(-?\\d+)",
-            hudColor(this.getConfig().getString("hud.coords-color", "&6")) + "$1, $2").trim();
+         String line2 = l[1];
+         String secs = "";
+         int cut = line2.indexOf(Hud.SECS);
+         if (cut >= 0) {
+            secs = line2.substring(cut + 1).trim();
+            line2 = line2.substring(0, cut);
+         }
+         String coords = line2.replaceFirst("^(?:§.)*X: (?:§.)*(-?\\d+)\\s+(?:§.)*Y: (?:§.)*(-?\\d+)\\s+(?:§.)*Z: (?:§.)*(-?\\d+)",
+            hudColor(this.getConfig().getString("hud.coords-color", "&6")) + "$1 $2 $3").trim();
+         if (!secs.isEmpty() && !coords.isEmpty()) {
+            coords += ": " + secs;
+         }
          out.add(title);
          out.add(coords);
          return;
       }
       // пробел по краям - отступ текста от края плашки (плашка по ширине текста)
+      l[1] = l[1].replaceAll(Hud.SECS + "\\d*", "");
       out.add(" " + (l[0].isEmpty() ? " " : l[0]) + " ");
       // старый серый вид координат («§7x y z») превращаем в белый «X: x  Y: y  Z: z»
       String c = l[1].replaceFirst("^§7(-?\\d+) (-?\\d+) (-?\\d+)$", "§fX: $1  Y: $2  Z: $3");
