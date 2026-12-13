@@ -1,10 +1,9 @@
-name: EventsMOT
+name: EventRuppimby
 main: ru.events.EventsPlugin
-version: 1.2.0
-softdepend: ["LumiEconomy"]
-api: ["1.0.0"]
-author: Admin
-description: Ивенты с мистик-сундуком, структурами, лутом и голограммой
+version: 2.0.0
+api-version: '1.21'
+author: Inkrouz
+description: Ивенты для Paper + Geyser: мистик-сундуки, структуры, зоны регенерации, табло в углу
 commands:
   event:
     description: Управление ивентами
@@ -13,5 +12,5 @@ commands:
     permission: events.admin
 permissions:
   events.admin:
-    description: Управление ивентами
+    description: Управление ивентами и обход защиты
     default: op

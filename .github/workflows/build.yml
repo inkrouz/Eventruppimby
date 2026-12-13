@@ -6,12 +6,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: '21'}
-      - run: chmod +x build.sh && ./build.sh
-      - run: python3 tools/make_hud_pack.py
-      - run: python3 tools/test_hud_pack.py
-      - run: zip EventsPlugin.zip EventsPlugin.jar RuppimBoss.mcpack RuppimHud.mcpack
+        with: {distribution: temurin, java-version: '21', cache: maven}
+      - run: mvn -B -q package
+      - run: cd resourcepack/RuppimHud && zip -qr ../../RuppimHud.mcpack . && cd ../..
+      - run: mkdir out && cp target/EventRuppimby.jar RuppimHud.mcpack out/
       - uses: actions/upload-artifact@v4
         with:
-          name: EventsPlugin
-          path: EventsPlugin.zip
+          name: EventRuppimby
+          path: out/*

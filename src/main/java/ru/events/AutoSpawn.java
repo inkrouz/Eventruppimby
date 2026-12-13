@@ -1,166 +1,151 @@
 package ru.events;
 
-import cn.nukkit.utils.Config;
 import java.io.File;
+import java.io.IOException;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.configuration.file.YamlConfiguration;
 
-/**
- * «Накат» ивентов: пока включён, раз в interval секунд сам запускает один обычный ивент из пула.
- * В пул входят обычные ивенты (не вечные и не постройки) с включённым флагом auto, точкой и лутом.
- * Редкость: вес = 101 - ценность мистика, плюс лимиты - сколько ивентов идёт одновременно
- * и сколько из них «редких» (ценность от rareFrom), чтобы лучшие мистики не шли пачкой.
- */
-public final class AutoSpawn {
+/** Накат: раз в заданное время сам запускает один ивент из пула; вес = 101 - ценность, лимиты на одновременные и редкие. */
+final class AutoSpawn {
    private final EventsPlugin pl;
-   private final File file;
-   public boolean running;
-   public int interval = 600;
-   public int maxActive = 3;
-   public int maxRare = 1;
-   public int rareFrom = 70;
-   private long nextAt;
-   private String last = "";
+   boolean enabled;
+   int interval = 3600;
+   int maxNormal = 1;
+   int rareFrom = 80;
+   int rareMax = 1;
+   String last = "";
+   private int timer;
+   private int lastMinute = -1;
 
-   public AutoSpawn(EventsPlugin pl) {
+   AutoSpawn(EventsPlugin pl) {
       this.pl = pl;
-      this.file = new File(pl.getDataFolder(), "auto.yml");
-      Config c = new Config(this.file, Config.YAML);
-      this.running = c.getBoolean("running", false);
-      this.interval = Math.max(10, c.getInt("interval", 600));
-      this.maxActive = Math.max(1, c.getInt("maxActive", 3));
-      this.maxRare = Math.max(0, c.getInt("maxRare", 1));
-      this.rareFrom = EventData.clampRarity(c.getInt("rareFrom", 70));
-      if (this.running) {
-         this.nextAt = System.currentTimeMillis() + 60000L;
-      }
    }
 
-   public void save() {
-      Config c = new Config(this.file, Config.YAML);
-      c.set("running", this.running);
+   private File file() {
+      return new File(this.pl.getDataFolder(), "auto.yml");
+   }
+
+   void load() {
+      YamlConfiguration c = YamlConfiguration.loadConfiguration(this.file());
+      this.enabled = c.getBoolean("enabled", false);
+      this.interval = Math.max(30, c.getInt("interval", 3600));
+      this.maxNormal = Math.max(1, c.getInt("maxNormal", 1));
+      this.rareFrom = Math.max(1, Math.min(100, c.getInt("rareFrom", 80)));
+      this.rareMax = Math.max(0, c.getInt("rareMax", 1));
+      this.timer = this.enabled ? 60 : this.interval;
+   }
+
+   void save() {
+      YamlConfiguration c = new YamlConfiguration();
+      c.set("enabled", this.enabled);
       c.set("interval", this.interval);
-      c.set("maxActive", this.maxActive);
-      c.set("maxRare", this.maxRare);
+      c.set("maxNormal", this.maxNormal);
       c.set("rareFrom", this.rareFrom);
-      c.save();
-   }
-
-   static boolean poolType(EventData d) {
-      return !d.eternal && !d.raid;
-   }
-
-   private static boolean hasLoot(EventData d) {
-      for (LootSet s : d.sets) {
-         if (!s.items.isEmpty()) {
-            return true;
-         }
+      c.set("rareMax", this.rareMax);
+      try {
+         c.save(this.file());
+      } catch (IOException e) {
+         this.pl.getLogger().warning("auto.yml: " + e.getMessage());
       }
-      return false;
    }
 
-   /** ивент входит в накат и может запуститься */
-   private boolean ready(EventData d) {
-      return poolType(d) && d.auto && !this.pl.hasInstances(d) && !d.points.isEmpty() && hasLoot(d);
-   }
-
-   public int readyCount() {
-      int n = 0;
-      for (EventData d : this.pl.events.values()) {
-         if (poolType(d) && d.auto && !d.points.isEmpty() && hasLoot(d)) {
-            n++;
-         }
-      }
-      return n;
-   }
-
-   private static int weight(EventData d) {
-      return Math.max(1, 101 - d.rarity);
-   }
-
-   public void start(boolean immediate) {
-      this.running = true;
-      this.nextAt = System.currentTimeMillis() + (immediate ? 0L : this.interval * 1000L);
+   void setEnabled(boolean v) {
+      this.enabled = v;
+      this.timer = v ? 60 : this.interval;
       this.save();
    }
 
-   public void stop() {
-      this.running = false;
-      this.save();
+   int secondsLeft() {
+      return this.timer;
    }
 
-   /** изменили настройки: пересчитать время следующего запуска */
-   public void applied() {
-      if (this.running) {
-         this.nextAt = System.currentTimeMillis() + this.interval * 1000L;
-      }
-      this.save();
-   }
-
-   public long secondsLeft() {
-      return this.running ? Math.max(0L, (this.nextAt - System.currentTimeMillis() + 999L) / 1000L) : -1L;
-   }
-
-   /** раз в секунду */
-   public void tick() {
-      if (!this.running) {
+   void tick() {
+      this.checkTimes();
+      if (!this.enabled) {
          return;
       }
-      long now = System.currentTimeMillis();
-      if (now < this.nextAt) {
-         return;
+      if (--this.timer <= 0) {
+         this.fire();
       }
-      String res = this.spawnOne();
-      // запустили - ждём интервал, упёрлись в лимиты или некого запускать - пробуем снова через 30 секунд
-      this.nextAt = now + (res == null ? this.interval : 30) * 1000L;
    }
 
-   /** запустить один ивент из пула; null - запущен, иначе причина отказа */
-   public String spawnOne() {
-      int act = 0;
-      int rare = 0;
-      for (ActiveEvent ev : new ArrayList<>(this.pl.active.values())) {
-         if (poolType(ev.d)) {
-            act++;
-            if (ev.d.rarity >= this.rareFrom) {
-               rare++;
-            }
-         }
+   /** Запуск по времени суток (поле times у ивента): если несколько на одно время - выбирается один по весу. */
+   private void checkTimes() {
+      LocalTime now = LocalTime.now();
+      int minute = now.getHour() * 60 + now.getMinute();
+      if (minute == this.lastMinute) {
+         return;
       }
-      if (act >= this.maxActive) {
-         return "Сейчас уже идёт ивентов: " + act + " (лимит " + this.maxActive + ")";
-      }
-      List<EventData> list = new ArrayList<>();
-      for (EventData d : this.pl.events.values()) {
-         if (this.ready(d) && !(d.rarity >= this.rareFrom && rare >= this.maxRare)) {
+      this.lastMinute = minute;
+      String hm = String.format("%02d:%02d", now.getHour(), now.getMinute());
+      List<EventDef> list = new ArrayList<>();
+      for (EventDef d : this.pl.events()) {
+         if (d.times.contains(hm) && this.pl.canStart(d)) {
             list.add(d);
          }
       }
-      if (list.size() > 1) {
-         list.removeIf(d -> d.name.equals(this.last));
+      EventDef pick = this.weighted(list);
+      if (pick != null) {
+         this.pl.startEvent(pick, -1, null);
       }
+   }
+
+   void fire() {
+      this.timer = 30;
+      int busy = this.pl.busyCount();
+      if (busy >= this.maxNormal + this.rareMax) {
+         return;
+      }
+      int rareBusy = 0;
+      for (String n : this.pl.busyNames()) {
+         EventDef d = this.pl.event(n);
+         if (d != null && d.rarity >= this.rareFrom) {
+            rareBusy++;
+         }
+      }
+      int normalBusy = busy - rareBusy;
+      List<EventDef> pool = new ArrayList<>();
+      for (EventDef d : this.pl.events()) {
+         if (!d.auto || !this.pl.canStart(d)) {
+            continue;
+         }
+         boolean rare = d.rarity >= this.rareFrom;
+         if (rare ? rareBusy >= this.rareMax : normalBusy >= this.maxNormal) {
+            continue;
+         }
+         pool.add(d);
+      }
+      if (pool.size() > 1) {
+         pool.removeIf(d -> d.name.equals(this.last));
+      }
+      EventDef pick = this.weighted(pool);
+      if (pick == null) {
+         return;
+      }
+      this.last = pick.name;
+      if (this.pl.startEvent(pick, -1, null) == null) {
+         this.timer = this.interval;
+      }
+   }
+
+   private EventDef weighted(List<EventDef> list) {
       if (list.isEmpty()) {
-         return "Нет подходящих ивентов: включи их в списке, нужны точка и лут (лимит редких: " + this.maxRare + ")";
+         return null;
       }
-      while (!list.isEmpty()) {
-         int total = 0;
-         for (EventData d : list) {
-            total += weight(d);
-         }
-         int roll = ThreadLocalRandom.current().nextInt(total);
-         int i = 0;
-         while ((roll -= weight(list.get(i))) >= 0) {
-            i++;
-         }
-         EventData d = list.remove(i);
-         String err = this.pl.start(d, d.delay);
-         if (err == null) {
-            this.last = d.name;
-            return null;
-         }
-         this.pl.getLogger().warning("[накат] " + d.name + ": " + err);
+      double sum = 0.0;
+      for (EventDef d : list) {
+         sum += 101 - d.rarity;
       }
-      return "Ни один ивент не смог запуститься (причина в консоли)";
+      double t = ThreadLocalRandom.current().nextDouble() * sum;
+      for (EventDef d : list) {
+         t -= 101 - d.rarity;
+         if (t <= 0.0) {
+            return d;
+         }
+      }
+      return list.get(list.size() - 1);
    }
 }

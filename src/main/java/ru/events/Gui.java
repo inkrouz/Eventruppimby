@@ -1,1490 +1,664 @@
 package ru.events;
 
-import cn.nukkit.Player;
-import cn.nukkit.event.player.PlayerFormRespondedEvent;
-import cn.nukkit.form.element.Element;
-import cn.nukkit.form.element.ElementButton;
-import cn.nukkit.form.element.ElementDropdown;
-import cn.nukkit.form.element.ElementInput;
-import cn.nukkit.form.element.ElementToggle;
-import cn.nukkit.form.response.FormResponse;
-import cn.nukkit.form.response.FormResponseCustom;
-import cn.nukkit.form.response.FormResponseSimple;
-import cn.nukkit.form.window.FormWindow;
-import cn.nukkit.form.window.FormWindowCustom;
-import cn.nukkit.form.window.FormWindowSimple;
-import cn.nukkit.item.Item;
-import cn.nukkit.level.Position;
-import cn.nukkit.math.BlockFace;
-import cn.nukkit.scheduler.Task;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.IntSupplier;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
 
-public class Gui {
-   static final List<String> TYPES = Arrays.asList(
-      "Zombie",
-      "Skeleton",
-      "Creeper",
-      "Spider",
-      "CaveSpider",
-      "Husk",
-      "Stray",
-      "Witch",
-      "Blaze",
-      "Enderman",
-      "WitherSkeleton",
-      "Vindicator",
-      "Pillager",
-      "Drowned",
-      "IronGolem"
-   );
-   private final EventsPlugin pl;
-   private final Map<String, Map<Integer, Consumer<FormResponse>>> handlers = new HashMap<>();
-
-   public Gui(EventsPlugin pl) {
-      this.pl = pl;
+/**
+ * Все настройки - в меню (/event). Обычные Bukkit-инвентари: Geyser показывает их Bedrock-игрокам сам.
+ * ЛКМ/тап = больше, ПКМ/долгое нажатие = меньше; кнопка «Шаг» меняет размер шага (шифт не нужен).
+ */
+final class Gui {
+   private Gui() {
    }
 
-   private void show(Player p, FormWindow w, Consumer<FormResponse> h) {
-      int id = p.showFormWindow(w);
-      this.handlers.computeIfAbsent(p.getName(), k -> new HashMap<>()).put(id, h);
-   }
+   abstract static class Menu implements InventoryHolder {
+      final EventsPlugin pl;
+      final Inventory inv;
+      final Map<Integer, BiConsumer<Player, ClickType>> acts = new HashMap<>();
+      int step = 1;
 
-   public void handle(PlayerFormRespondedEvent e) {
-      Map<Integer, Consumer<FormResponse>> m = this.handlers.get(e.getPlayer().getName());
-      if (m != null) {
-         Consumer<FormResponse> h = m.remove(e.getFormID());
-         if (h != null && !e.wasClosed() && e.getResponse() != null) {
-            h.accept(e.getResponse());
-         }
-      }
-   }
-
-   public void clear(Player p) {
-      this.handlers.remove(p.getName());
-   }
-
-   void menu(Player p, String title, String content, List<String> buttons, Consumer<Integer> onClick) {
-      FormWindowSimple f = new FormWindowSimple(title, content);
-
-      for (String b : buttons) {
-         f.addButton(new ElementButton(b));
+      Menu(EventsPlugin pl, int rows, String title) {
+         this.pl = pl;
+         this.inv = Bukkit.createInventory(this, rows * 9, T.c(title));
       }
 
-      this.show(p, f, r -> onClick.accept(((FormResponseSimple)r).getClickedButtonId()));
-   }
+      abstract void build();
 
-   void custom(Player p, String title, List<Element> els, Consumer<FormResponseCustom> h) {
-      this.show(p, new FormWindowCustom(title, els), r -> h.accept((FormResponseCustom)r));
-   }
-
-   private static List<Element> els(Element... e) {
-      return new ArrayList<>(Arrays.asList(e));
-   }
-
-   private static String in(FormResponseCustom r, int i) {
-      String s = r.getInputResponse(i);
-      return s == null ? "" : s.trim();
-   }
-
-   private static double num(String s, double def) {
-      try {
-         return Double.parseDouble(s.replace(',', '.'));
-      } catch (Exception var4) {
-         return def;
+      @Override
+      public Inventory getInventory() {
+         return this.inv;
       }
-   }
 
-   private static int inum(String s, int def) {
-      try {
-         return Integer.parseInt(s);
-      } catch (Exception var3) {
-         return def;
+      void open(Player p) {
+         this.refresh();
+         p.openInventory(this.inv);
       }
-   }
 
-   private static String n(double d) {
-      return d == Math.floor(d) ? String.valueOf((long)d) : String.valueOf(d);
-   }
-
-   private void save(EventData d) {
-      d.save(this.pl.eventFile(d.name));
-   }
-
-   static String tag(EventData d) {
-      if (d.eternal) {
-         return d.mode == 1 ? " §d[вечный блок]" : (d.mode == 2 ? " §b[зона регенерации]" : " §d[вечный сундук]");
-      } else {
-         return d.raid ? " §d[постройка]" : "";
+      void refresh() {
+         this.inv.clear();
+         this.acts.clear();
+         this.build();
       }
-   }
 
-   private static boolean isRaid(EventData d) {
-      return d.raid && !d.eternal;
-   }
-
-   private static boolean hasLoot(EventData d) {
-      for (LootSet s : d.sets) {
-         if (!s.items.isEmpty()) {
-            return true;
+      void put(int slot, ItemStack it, BiConsumer<Player, ClickType> a) {
+         this.inv.setItem(slot, it);
+         if (a != null) {
+            this.acts.put(slot, a);
          }
       }
 
-      return false;
-   }
-
-   private static String pointType(EventPoint e) {
-      if (e.kind == 1) {
-         return "Сундук";
-      } else if (e.kind == 2) {
-         return e.id == 458 ? "Бочка" : "Шалкер";
-      } else {
-         return e.kind == 3 ? "Эндер-сундук" : "Блок " + e.id;
-      }
-   }
-
-   private void open(Player p, EventData d) {
-      if (isRaid(d)) {
-         this.raidWizard(p, d);
-      } else if (d.isRegen()) {
-         this.regenWizard(p, d);
-      } else {
-         this.event(p, d);
-      }
-   }
-
-   private void back(Player p, EventData d) {
-      this.open(p, d);
-   }
-
-   public void main(Player p) {
-      List<EventData> list = new ArrayList<>(this.pl.events.values());
-      List<String> b = new ArrayList<>();
-      b.add("§2[+] Создать ивент");
-      b.add("§aЗапуск ивентов" + (this.pl.auto.running ? " §2[накат идёт]" : ""));
-
-      for (EventData d : list) {
-         b.add("§l" + d.name + tag(d) + (this.pl.isRunning(d) ? " §a[идёт]" : ""));
+      void info(int slot, ItemStack it) {
+         this.inv.setItem(slot, it);
       }
 
-      b.add("§6Топор выделения");
-      b.add("§eУбрать невидимые блоки рядом");
-      b.add("§5Ивент «Распад»");
-      this.menu(p, "§lИвенты", "Создай ивент или выбери существующий", b, i -> {
-         int n = list.size();
-         if (i == 0) {
-            this.createMenu(p);
-         } else if (i == 1) {
-            this.launcher(p);
-         } else if (i <= n + 1) {
-            this.open(p, list.get(i - 2));
-         } else if (i == n + 2) {
-            this.pl.giveWand(p);
-         } else if (i == n + 4) {
-            this.pl.decay.menu(p);
-         } else {
-            p.sendMessage("§6[Event] §f" + this.pl.clean(p, 20));
-         }
-      });
-   }
+      void back(int slot, Consumer<Player> to) {
+         this.put(slot, T.item(Material.ARROW, "§7Назад"), (p, c) -> to.accept(p));
+      }
 
-   private void createMenu(Player p) {
-      String info = "§fОбычный ивент §7- мистик-сундук: появляется на время, потом исчезает.\n§fВечный сундук §7- стоит всегда, лут по таймеру, без объявлений.\n§fВечный блок §7- ломается несколько раз, потом возрождается.\n§bЗона регенерации §7- выделяешь зону топором: всё, что игроки сломали или поставили в ней, раз в N минут убирается и восстанавливается (сундуки с лутом внутри тоже работают).\n§6Постройка по миру §7- ты строишь свою структуру и ставишь в ней сундуки, бочки, шалкеры, эндер-сундуки (находятся сами). Она появляется по миру, контейнеры открываются секретным ключом, после открытия всех постройка исчезает.";
-      this.menu(
-         p,
-         "Создать ивент",
-         info,
-         Arrays.asList("Обычный ивент", "Вечный сундук", "Вечный блок", "§6Постройка по миру (своя структура + ключ)", "§bЗона регенерации", "Назад"),
-         i -> {
-            switch (i) {
-               case 0:
-                  this.create(p);
-                  break;
-               case 1:
-                  this.createEternal(p);
-                  break;
-               case 2:
-                  this.createEternalBlock(p);
-                  break;
-               case 3:
-                  this.createRaid(p);
-                  break;
-               case 4:
-                  this.createRegen(p);
-                  break;
-               default:
-                  this.main(p);
+      void bottom(Player p, int slot, ItemStack it) {
+      }
+
+      /** кнопка-число: ЛКМ + шаг, ПКМ - шаг */
+      void num(int slot, Material m, String name, String shown, IntSupplier get, IntConsumer set, int min, int max, Runnable save) {
+         this.put(slot, T.item(m, name, "§7Сейчас: §f" + shown, "§8ЛКМ: +" + this.step + "   ПКМ: -" + this.step), (p, c) -> {
+            int v = get.getAsInt() + (c.isRightClick() ? -this.step : this.step);
+            set.accept(Math.max(min, Math.min(max, v)));
+            if (save != null) {
+               save.run();
             }
-         }
-      );
-   }
-
-   /**
-    * Имя ивента: можно с пробелами, по-русски, с любыми знаками. Пустое - придумывается само (base1, base2...).
-    * Убираются только цвета и символы, которые ломают команды/файлы. null - такое имя уже занято.
-    */
-   private String pickName(Player p, String raw, String base) {
-      String nm = raw == null ? "" : raw;
-      nm = nm.replaceAll("[§&][0-9a-zA-Z]", "").replaceAll("[\\p{Cntrl}/\\\\]", "").replaceAll("\\s+", " ").trim().toLowerCase();
-      if (nm.length() > 48) {
-         nm = nm.substring(0, 48).trim();
+            this.refresh();
+         });
       }
 
-      if (nm.isEmpty()) {
-         int i = 1;
-         while (this.pl.events.containsKey(base + i)) {
-            i++;
+      void toggle(int slot, Material m, String name, boolean val, Consumer<Boolean> set, Runnable save, String... extra) {
+         List<String> lore = new ArrayList<>();
+         lore.add("§7Сейчас: " + T.onOff(val));
+         for (String s : extra) {
+            lore.add(s);
          }
-
-         nm = base + i;
-         p.sendMessage("§6[Event] §fНазвание пустое - назвал ивент §e" + nm);
-         return nm;
-      } else if (this.pl.events.containsKey(nm)) {
-         p.sendMessage("§6[Event] §f§cТакой ивент уже есть");
-         return null;
-      } else {
-         return nm;
+         lore.add("§8Нажми, чтобы переключить");
+         this.put(slot, T.item(m, name, lore.toArray(new String[0])), (p, c) -> {
+            set.accept(!val);
+            if (save != null) {
+               save.run();
+            }
+            this.refresh();
+         });
       }
-   }
 
-   private void create(Player p) {
-      this.custom(p, "Обычный ивент", els(new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "мистик", "")), r -> {
-         String nm = this.pickName(p, in(r, 0), "ивент");
-         if (nm != null) {
-            EventData d = new EventData(nm);
-            this.pl.events.put(nm, d);
-            this.save(d);
-            this.event(p, d);
-         }
-      });
-   }
-
-   private String addChestFront(Player p, EventData d) {
-      int[] faces = new int[]{2, 5, 3, 4};
-      BlockFace dir = p.getDirection();
-      int meta = faces[dir.getHorizontalIndex()];
-      int tx = p.getFloorX() + dir.getXOffset();
-      int tz = p.getFloorZ() + dir.getZOffset();
-      return this.pl.addPoint(d, p.getLevel().getName(), tx, p.getFloorY(), tz, 54, meta, 1);
-   }
-
-   private void createEternal(Player p) {
-      this.custom(p, "Вечный сундук", els(new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "сундук1", "")), r -> {
-         String nm = this.pickName(p, in(r, 0), "ивент");
-         if (nm != null) {
-            EventData d = new EventData(nm);
-            d.eternal = true;
-            d.mode = 0;
-            d.randomSpawn = false;
-            d.announce = false;
-            d.protectRadius = 0;
-            d.delay = 300;
-            d.duration = 120;
-            d.title = "§l§6" + nm;
-            this.pl.events.put(nm, d);
-            String err = this.addChestFront(p, d);
-            this.save(d);
-            p.sendMessage("§6[Event] §f" + (err == null ? "Вечный сундук создан перед тобой. Добавь лут и нажми «Запустить»." : "§c" + err));
-            this.event(p, d);
-         }
-      });
-   }
-
-   private void createEternalBlock(Player p) {
-      this.custom(p, "Вечный блок", els(new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "руда1", "")), r -> {
-         String nm = this.pickName(p, in(r, 0), "ивент");
-         if (nm != null) {
-            EventData d = new EventData(nm);
-            d.eternal = true;
-            d.mode = 1;
-            d.hits = 5;
-            d.respawn = 60;
-            d.replaceId = 7;
-            d.randomSpawn = false;
-            d.announce = false;
-            d.protectRadius = 0;
-            d.holoHeight = 1.8;
-            d.title = "§l§6" + nm;
-            this.pl.events.put(nm, d);
-            this.save(d);
-            this.pl.picking.put(p.getName(), nm);
-            p.sendMessage("§6[Event] §fНажми ПКМ по блоку, который станет вечным (руда, камень, любой). Потом добавь лут и нажми «Запустить».");
-         }
-      });
-   }
-
-   private void createRaid(Player p) {
-      this.custom(p, "Постройка по миру", els(new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "форт", "")), r -> {
-         String nm = this.pickName(p, in(r, 0), "ивент");
-         if (nm != null) {
-            EventData d = new EventData(nm);
-            d.raid = true;
-            d.randomSpawn = true;
-            d.announce = false;
-            d.protectRadius = 0;
-            d.closeAfter = 900;
-            d.raidInterval = 1800;
-            d.raidMax = 2;
-            d.title = "§l§6" + nm;
-            this.pl.events.put(nm, d);
-            this.save(d);
-            p.sendMessage("§6[Event] §fПостройка создана. Иди по шагам мастера: топор → сохранить → лут → ключи → запуск.");
-            this.raidWizard(p, d);
-         }
-      });
-   }
-
-   private void createRegen(Player p) {
-      this.custom(
-         p,
-         "Зона регенерации",
-         els(
-            new ElementInput("Название (можно с пробелами, пусто = придумаю сам)", "шахта", ""),
-            new ElementInput("Восстанавливать каждые (300, 5m, 1h)", "5m", "300")
-         ),
-         r -> {
-            String nm = this.pickName(p, in(r, 0), "зона");
-            if (nm != null) {
-               EventData d = new EventData(nm);
-               d.eternal = true;
-               d.mode = 2;
-               d.randomSpawn = false;
-               d.announce = false;
-               d.protectRadius = 0;
-               d.delay = 300;
-               d.duration = 120;
-               int ev = EventsPlugin.parseTime(in(r, 1));
-               if (ev > 0) {
-                  d.regenEvery = ev;
-               }
-
-               d.title = "§l§b" + nm;
-               this.pl.events.put(nm, d);
-               this.save(d);
-               if (this.pl.sels.containsKey(p.getName())) {
-                  this.setZone(p, d);
-               } else {
-                  p.sendMessage("§6[Event] §fЗона создана. Возьми топор, выдели зону (ЛКМ - точка 1, ПКМ - точка 2) и нажми «Задать зону из выделения».");
-                  this.regenWizard(p, d);
+      void stepBtn(int slot, int... opts) {
+         this.put(slot, T.item(Material.HOPPER, "§eШаг: §f" + this.step, "§7Меняет шаг у кнопок с числами", "§8Нажми, чтобы сменить"), (p, c) -> {
+            int next = opts[0];
+            for (int i = 0; i < opts.length; i++) {
+               if (opts[i] == this.step) {
+                  next = opts[(i + 1) % opts.length];
+                  break;
                }
             }
-         }
-      );
-   }
-
-   /** Зона регенерации: снимок выделения + запуск. Старая зона перед этим откатывается. */
-   private void setZone(Player p, EventData d) {
-      boolean was = this.pl.isRunning(d);
-      if (was) {
-         this.pl.stopAll(d);
-      }
-
-      String res = this.pl.saveStructure(p, d);
-      boolean ok = res.startsWith("§a");
-      p.sendMessage("§6[Event] §f" + res.replace("Постройка сохранена", "Зона сохранена"));
-      if ((ok || was) && d.hasStructure) {
-         String err = this.pl.start(d, d.delay);
-         p.sendMessage("§6[Event] §f" + (err == null
-            ? "Зона работает: всё, что сломают или поставят, вернётся к снимку каждые §e" + ActiveEvent.fmt((long)d.regenEvery)
-            : "§c" + err));
-      }
-
-      this.regenWizard(p, d);
-   }
-
-   public void regenWizard(Player p, EventData d) {
-      boolean run = this.pl.isRunning(d);
-      long left = this.pl.regen.secondsLeft(d);
-      String size = "не задана";
-      if (d.hasStructure) {
-         Structure st = Structure.load(this.pl.structFile(d.name));
-         size = st == null ? "не читается" : st.sx + "x" + st.sy + "x" + st.sz + " в мире " + d.world + ", от " + d.ox + " " + d.oy + " " + d.oz;
-      }
-
-      String info = "§7Зона: §f" + size
-         + "\n§7Выделение топором: §f" + this.pl.selStatus(p)
-         + "\n§7Состояние: " + (run ? "§aработает" : "§cвыключена")
-         + "\n§7Восстановление каждые: §f" + ActiveEvent.fmt((long)d.regenEvery)
-         + "  §7предупреждение за: §f" + d.regenWarn + " сек."
-         + (left >= 0L ? "\n§7До восстановления: §f" + ActiveEvent.fmt(left) + "  §7изменено блоков: §f" + this.pl.regen.dirtyCount(d) : "")
-         + "\n§7Лут: " + (hasLoot(d) ? "§aнаборов " + d.sets.size() + " §7(сундуки в зоне: §f" + d.points.size() + "§7)" : "§7не нужен, если в зоне нет сундуков");
-      this.menu(
-         p,
-         "§lЗона: " + d.name,
-         info,
-         Arrays.asList(
-            "§21. Задать зону из выделения",
-            "§61. Выдать топор выделения",
-            run ? "§cОстановить зону" : "§aЗапустить зону",
-            "Восстановить прямо сейчас",
-            "Интервал и предупреждение",
-            "Лут сундуков в зоне",
-            "Все настройки ивента",
-            "§4Удалить зону",
-            "Назад"
-         ),
-         i -> {
-            switch (i) {
-               case 0:
-                  this.setZone(p, d);
-                  break;
-               case 1:
-                  this.pl.giveWand(p);
-                  break;
-               case 2:
-                  if (run) {
-                     this.pl.stopAll(d);
-                     p.sendMessage("§6[Event] §fЗона остановлена, блоки возвращены к снимку");
-                  } else {
-                     String err = this.pl.start(d, d.delay);
-                     p.sendMessage("§6[Event] §f" + (err == null ? "Зона запущена" : "§c" + err));
-                  }
-
-                  this.regenWizard(p, d);
-                  break;
-               case 3:
-                  String er = this.pl.regen.now(d);
-                  p.sendMessage("§6[Event] §f" + (er == null ? "Восстановление пошло" : "§c" + er));
-                  this.regenWizard(p, d);
-                  break;
-               case 4:
-                  this.regenForm(p, d);
-                  break;
-               case 5:
-                  this.loot(p, d);
-                  break;
-               case 6:
-                  this.event(p, d);
-                  break;
-               case 7:
-                  this.confirmDelete(p, d);
-                  break;
-               default:
-                  this.main(p);
-            }
-         }
-      );
-   }
-
-   private void regenForm(Player p, EventData d) {
-      this.custom(
-         p,
-         "Зона: " + d.name,
-         els(
-            new ElementInput("Восстанавливать каждые (300, 5m, 1h)", "5m", String.valueOf(d.regenEvery)),
-            new ElementInput("Предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn))
-         ),
-         r -> {
-            int re = EventsPlugin.parseTime(in(r, 0));
-            if (re > 0) {
-               d.regenEvery = Math.max(10, re);
-            }
-
-            d.regenWarn = Math.max(0, inum(in(r, 1), d.regenWarn));
-            this.save(d);
-            p.sendMessage("§6[Event] §fСохранено. Новый интервал сработает после следующего восстановления.");
-            this.regenWizard(p, d);
-         }
-      );
-   }
-
-   public void raidWizard(Player p, EventData d) {
-      int chests = 0;
-      int barrels = 0;
-      int shulkers = 0;
-      int enders = 0;
-
-      for (EventPoint e : d.points) {
-         if (e.kind == 1) {
-            chests++;
-         } else if (e.kind == 3) {
-            enders++;
-         } else if (e.id == 458) {
-            barrels++;
-         } else if (EventPoint.isShulker(e.id)) {
-            shulkers++;
-         }
-      }
-
-      int total = chests + barrels + shulkers + enders;
-      boolean run = this.pl.isRunning(d);
-      List<ActiveEvent> inst = this.pl.instances(d);
-      StringBuilder where = new StringBuilder();
-
-      for (int i = 0; i < inst.size() && i < 4; i++) {
-         ActiveEvent ev = inst.get(i);
-         where.append("\n§7- §f")
-            .append(ev.level.getName())
-            .append(" ")
-            .append(ev.cx)
-            .append(" ")
-            .append(ev.cy)
-            .append(" ")
-            .append(ev.cz)
-            .append(" §7(открыто ")
-            .append(ev.openedCount())
-            .append(" из ")
-            .append(ev.slotCount())
-            .append(")");
-      }
-
-      String info = "§7Шаг 1. Постройка: "
-         + (
-            d.hasStructure
-               ? "§aсохранена §7(контейнеров: §f"
-                  + total
-                  + "§7 - сундуков "
-                  + chests
-                  + ", бочек "
-                  + barrels
-                  + ", шалкеров "
-                  + shulkers
-                  + ", эндер-сундуков "
-                  + enders
-                  + ")"
-               : "§cне сохранена"
-         )
-         + "\n§7Выделение топором: §f"
-         + this.pl.selStatus(p)
-         + "\n§7Шаг 2. Лут: "
-         + (hasLoot(d) ? "§aнаборов " + d.sets.size() : "§cне добавлен")
-         + "\n§7Шаг 3. Ключ: §fID "
-         + d.keyId
-         + (d.keyConsume ? " (расходуется)" : " (не расходуется)")
-         + "\n§7Шаг 4. Спавн: §fкаждые "
-         + ActiveEvent.fmt((long)d.raidInterval)
-         + ", одновременно "
-         + d.raidMax
-         + ", исчезает через "
-         + ActiveEvent.fmt((long)d.closeAfter)
-         + " после открытия всех\n§7Уникальная: §f"
-         + (d.unique ? (d.uniqueDone ? "да (уже появлялась)" : "да (ещё не появлялась)") : "нет")
-         + "\n§7Цикл: "
-         + (run ? "§aвключён" : "§cвыключен")
-         + "  §7Сейчас на карте: §f"
-         + inst.size()
-         + where;
-      this.menu(
-         p,
-         "§lПостройка: " + d.name,
-         info,
-         Arrays.asList(
-            "§61. Выдать топор выделения",
-            "§61. Сохранить постройку из выделения",
-            "§22. Лут (наборы)",
-            "§e3. Выдать мне 5 секретных ключей",
-            "§e4. Настройки: ключ, спавн, время, уникальная",
-            "§bЗаспавнить перед собой (проверка)",
-            run ? "§cОстановить" : "§aЗапустить (появляться по миру)",
-            "Телепорт к постройке",
-            "Все настройки ивента",
-            "Назад"
-         ),
-         i -> {
-            switch (i) {
-               case 0:
-                  this.pl.giveWand(p);
-                  break;
-               case 1:
-                  p.sendMessage("§6[Event] §f" + this.pl.saveStructure(p, d));
-                  this.raidWizard(p, d);
-                  break;
-               case 2:
-                  this.loot(p, d);
-                  break;
-               case 3:
-                  for (Item left : p.getInventory().addItem(new Item[]{this.pl.makeKey(d, 5)})) {
-                     p.getLevel().dropItem(p, left);
-                  }
-
-                  p.sendMessage("§6[Event] §fВыдано 5 ключей (ID ключа: §e" + d.keyId + "§f)");
-                  this.raidWizard(p, d);
-                  break;
-               case 4:
-                  this.raidForm(p, d);
-                  break;
-               case 5:
-                  String err = this.pl.startRaidTest(d, p);
-                  p.sendMessage("§6[Event] §f" + (err == null ? "Постройка ставится перед тобой. Для проверки она исчезнет сама через 10 минут." : "§c" + err));
-                  break;
-               case 6:
-                  if (run) {
-                     this.pl.stopAll(d);
-                     p.sendMessage("§6[Event] §fОстановлено, постройки убираются");
-                  } else {
-                     String err9 = this.pl.start(d, 0);
-                     p.sendMessage("§6[Event] §f" + (err9 == null ? "Запущено: постройка появилась по миру" : "§e" + err9));
-                  }
-                  break;
-               case 7:
-                  List<ActiveEvent> now = this.pl.instances(d);
-                  if (now.isEmpty()) {
-                     p.sendMessage("§6[Event] §f§cПостроек сейчас нет");
-                  } else {
-                     ActiveEvent evx = now.get(0);
-                     p.teleport(new Position((double)evx.cx + 0.5, (double)(evx.cy + 1), (double)evx.cz + 0.5, evx.level));
-                     p.sendMessage("§6[Event] §fТелепорт к постройке: §e" + evx.cx + " " + evx.cy + " " + evx.cz);
-                  }
-                  break;
-               case 8:
-                  this.event(p, d);
-                  break;
-               default:
-                  this.main(p);
-            }
-         }
-      );
-   }
-
-   public void event(Player p, EventData d) {
-      boolean run = this.pl.isRunning(d);
-      boolean blk = d.eternal && d.mode == 1;
-      boolean raid = isRaid(d);
-      int items = 0;
-
-      for (LootSet s : d.sets) {
-         items += s.items.size();
-      }
-
-      String mode = d.eternal ? (blk ? "вечный: респавнящийся блок" : (d.isRegen() ? "зона регенерации" : "вечный сундук с лутом")) : (raid ? "постройка по миру (нужен ключ)" : "обычный");
-      String timing;
-      if (d.isRegen()) {
-         long left = this.pl.regen.secondsLeft(d);
-         timing = "\n§7Восстановление каждые: §f"
-            + ActiveEvent.fmt((long)d.regenEvery)
-            + "  §7предупреждение за: §f"
-            + d.regenWarn
-            + " сек."
-            + (left >= 0L ? "\n§7До восстановления: §f" + ActiveEvent.fmt(left) + "  §7изменено блоков: §f" + this.pl.regen.dirtyCount(d) : "");
-      } else if (blk) {
-         timing = "\n§7Ударов: §f"
-            + d.hits
-            + "  §7Вернётся через: §f"
-            + ActiveEvent.fmt((long)d.respawn)
-            + "\n§7Пока нет блока: §f"
-            + (d.replaceId == 0 ? "воздух" : "блок id " + d.replaceId);
-      } else if (raid) {
-         timing = "\n§7Ключ: §f"
-            + d.keyId
-            + (d.keyConsume ? " (расходуется)" : " (не расходуется)")
-            + "\n§7Исчезнет через: §f"
-            + ActiveEvent.fmt((long)d.closeAfter)
-            + " §7после открытия всех\n§7Появляется каждые: §f"
-            + ActiveEvent.fmt((long)d.raidInterval)
-            + "  §7одновременно: §f"
-            + d.raidMax
-            + "\n§7Уникальная: §f"
-            + (d.unique ? (d.uniqueDone ? "да (уже появлялась)" : "да (ещё не появлялась)") : "нет")
-            + "\n§7Сейчас построек: §f"
-            + this.pl.countInstances(d);
-      } else {
-         timing = "\n§7Длительность: §f" + ActiveEvent.fmt((long)d.duration) + "  §7До открытия: §f" + ActiveEvent.fmt((long)d.delay);
-      }
-
-      String info = "§7Режим: §f"
-         + mode
-         + "\n§7Название: §f"
-         + d.title
-         + (d.eternal ? "" : "\n§7Место: §f" + (d.place.isEmpty() ? "-" : d.place))
-         + timing
-         + (d.eternal ? "" : "\n§7Спавн: §f" + (d.randomSpawn ? "случайные координаты (" + d.randMin + "-" + d.randMax + " блоков)" : "фиксированное место"))
-         + "\n§7Защита от ломания: §f"
-         + (d.protectRadius > 0 ? d.protectRadius + " блоков" : "выкл")
-         + (d.eternal && !d.isRegen() ? "" : "\n§7Структура: §f" + (d.hasStructure ? "есть" : "нет"))
-         + "\n§7Точек: §f"
-         + d.points.size()
-         + "  §7Наборов лута: §f"
-         + d.sets.size()
-         + " §7(предметов: §f"
-         + items
-         + "§7)  §7Мобов: §f"
-         + d.mobs.size()
-         + (d.eternal ? "" : "\n§7Автозапуск: §f" + (d.times.isEmpty() ? "нет" : d.times.toString()));
-      this.menu(
-         p,
-         "§l" + d.name,
-         info,
-         Arrays.asList(
-            run ? "§cОстановить" : "§aЗапустить",
-            "Основные настройки",
-            "Случайные координаты",
-            "Постройка по миру (ключ)",
-            "Точки (блоки ивента)",
-            "Лут",
-            "Мобы",
-            "Структура",
-            "Автозапуск",
-            "Голограммы",
-            "§4Удалить",
-            "Назад"
-         ),
-         i -> {
-            switch (i) {
-               case 0:
-                  if (run) {
-                     this.pl.stopAll(d);
-                     p.sendMessage("§6[Event] §fИвент останавливается");
-                  } else {
-                     String err = this.pl.start(d, d.delay);
-                     p.sendMessage("§6[Event] §f" + (err == null ? "Ивент запускается..." : "§c" + err));
-                  }
-                  break;
-               case 1:
-                  this.settings(p, d);
-                  break;
-               case 2:
-                  this.randomForm(p, d);
-                  break;
-               case 3:
-                  this.raidForm(p, d);
-                  break;
-               case 4:
-                  this.points(p, d);
-                  break;
-               case 5:
-                  this.loot(p, d);
-                  break;
-               case 6:
-                  this.mobs(p, d);
-                  break;
-               case 7:
-                  this.structure(p, d);
-                  break;
-               case 8:
-                  this.schedule(p, d);
-                  break;
-               case 9:
-                  Holo.menu(this.pl, this, p, d);
-                  break;
-               case 10:
-                  this.confirmDelete(p, d);
-                  break;
-               default:
-                  this.main(p);
-            }
-         }
-      );
-   }
-
-   private static String launchLabel(EventsPlugin pl, EventData d) {
-      boolean on;
-      String kind;
-      if (d.eternal) {
-         on = pl.isRunning(d);
-         kind = d.isRegen() ? "зона" : "вечный";
-      } else if (d.raid) {
-         on = pl.isRunning(d);
-         kind = "постройка";
-      } else {
-         on = d.auto;
-         kind = "ценность " + d.rarity;
-      }
-
-      return (on ? "§2[ВКЛ] §r" : "§4[ВЫКЛ] §r") + "§l" + d.name + " §r§7(" + kind + ")";
-   }
-
-   /** Запуск ивентов: вкл/выкл каждого ивента и накат (авто-спавн раз в N времени с учётом редкости). */
-   public void launcher(Player p) {
-      List<EventData> list = new ArrayList<>(this.pl.events.values());
-      AutoSpawn au = this.pl.auto;
-      String info = "§7Накат: "
-         + (au.running ? "§aвключён §7(следующий через §f" + ActiveEvent.fmt(au.secondsLeft()) + "§7)" : "§cвыключен")
-         + "\n§7Новый ивент каждые: §f" + ActiveEvent.fmt((long)au.interval)
-         + "\n§7Одновременно идёт не больше: §f" + au.maxActive
-         + "§7, редких (ценность от §f" + au.rareFrom + "§7) не больше: §f" + au.maxRare
-         + "\n§7В накате ивентов, готовых к запуску: §f" + au.readyCount()
-         + "\n§7Чем выше ценность мистика, тем реже он выпадает. Нажми на ивент, чтобы включить или выключить: у обычных - участие в накате, у вечных, зон и построек - запуск и остановка.";
-      List<String> b = new ArrayList<>();
-      for (EventData d : list) {
-         b.add(launchLabel(this.pl, d));
-      }
-
-      b.add(au.running ? "§c■ Остановить накат" : "§a▶ Накатать ивенты");
-      b.add("Настройки наката (как часто, лимиты)");
-      b.add("Назад");
-      this.menu(p, "§lЗапуск ивентов", info, b, i -> {
-         int n = list.size();
-         if (i < n) {
-            EventData d = list.get(i);
-            if (d.eternal || d.raid) {
-               if (this.pl.isRunning(d)) {
-                  this.pl.stopAll(d);
-                  p.sendMessage(EventsPlugin.P + "Остановлено: §e" + d.name);
-               } else {
-                  String err = this.pl.start(d, d.delay);
-                  p.sendMessage(EventsPlugin.P + (err == null ? "Запущено: §e" + d.name : "§c" + d.name + ": " + err));
-               }
-            } else {
-               d.auto = !d.auto;
-               this.save(d);
-               p.sendMessage(EventsPlugin.P + "§e" + d.name + (d.auto ? " §aвключён в накат" : " §cвыключен из наката"));
-            }
-
-            this.launcher(p);
-         } else if (i == n) {
-            if (au.running) {
-               au.stop();
-               p.sendMessage(EventsPlugin.P + "Накат остановлен, уже идущие ивенты доиграют");
-            } else if (au.readyCount() == 0) {
-               p.sendMessage(EventsPlugin.P + "§cНет подходящих ивентов: включи обычный ивент, у него должны быть точка и лут");
-            } else {
-               au.start(true);
-               p.sendMessage(EventsPlugin.P + "Накат запущен: в пуле §e" + au.readyCount() + "§f, дальше новый ивент каждые §e" + ActiveEvent.fmt((long)au.interval));
-            }
-
-            this.launcher(p);
-         } else if (i == n + 1) {
-            this.autoSettings(p);
-         } else {
-            this.main(p);
-         }
-      });
-   }
-
-   private void autoSettings(Player p) {
-      AutoSpawn au = this.pl.auto;
-      this.custom(
-         p,
-         "Настройки наката",
-         els(
-            new ElementInput("Как часто запускать новый ивент (10m, 1h, 90)", "10m", String.valueOf(au.interval)),
-            new ElementInput("Сколько обычных ивентов может идти одновременно", "3", String.valueOf(au.maxActive)),
-            new ElementInput("Редкими считать ивенты с ценностью от (1–100)", "70", String.valueOf(au.rareFrom)),
-            new ElementInput("Сколько редких может идти одновременно (0 = не запускать редких)", "1", String.valueOf(au.maxRare))
-         ),
-         r -> {
-            int iv = EventsPlugin.parseTime(in(r, 0));
-            if (iv > 0) {
-               au.interval = Math.max(10, iv);
-            }
-
-            au.maxActive = Math.max(1, Math.min(50, inum(in(r, 1), au.maxActive)));
-            au.rareFrom = EventData.clampRarity(inum(in(r, 2), au.rareFrom));
-            au.maxRare = Math.max(0, Math.min(50, inum(in(r, 3), au.maxRare)));
-            au.applied();
-            p.sendMessage(EventsPlugin.P + "Сохранено: каждые §e" + ActiveEvent.fmt((long)au.interval) + "§f, одновременно §e" + au.maxActive + "§f, редких §e" + au.maxRare);
-            this.launcher(p);
-         }
-      );
-   }
-
-   private void confirmDelete(Player p, EventData d) {
-      this.menu(p, "Удалить " + d.name + "?", "Ивент и его структура будут удалены безвозвратно.", Arrays.asList("§4Да, удалить", "Отмена"), i -> {
-         if (i == 0) {
-            if (this.pl.hasInstances(d)) {
-               p.sendMessage("§6[Event] §f§cСначала останови ивент");
-               return;
-            }
-
-            this.pl.events.remove(d.name);
-            this.pl.eventFile(d.name).delete();
-            this.pl.structFile(d.name).delete();
-            p.sendMessage("§6[Event] §fИвент удалён");
-            this.main(p);
-         } else {
-            this.back(p, d);
-         }
-      });
-   }
-
-   private static List<String> colorList(String first) {
-      List<String> l = new ArrayList<>();
-      l.add(first);
-      l.addAll(Arrays.asList(Hud.COLOR_NAMES));
-      return l;
-   }
-
-   private static int colorIndex(String code) {
-      for (int i = 0; i < Hud.COLOR_CODES.length; i++) {
-         if (Hud.COLOR_CODES[i].equals(code)) {
-            return i + 1;
-         }
-      }
-      return 0;
-   }
-
-   private void settings(Player p, EventData d) {
-      this.custom(
-         p,
-         "Настройки: " + d.name,
-         els(
-            new ElementInput("Название над ивентом (цвета через &, можно пустое)", "&l&dМистик", d.title.replace('§', '&')),
-            new ElementInput("Название места (можно по-русски)", "&eЗаброшенная шахта", d.place.replace('§', '&')),
-            new ElementInput("Длительность открытия (300, 5m, 1h)", "", String.valueOf(d.duration)),
-            new ElementInput("Время до открытия / между открытиями (60, 1m30s)", "", String.valueOf(d.delay)),
-            new ElementInput("Высота голограммы над блоком", "", n(d.holoHeight)),
-            new ElementInput("Радиус защиты от ломания (0 = выкл)", "10", String.valueOf(d.protectRadius)),
-            new ElementToggle("Завершать, когда всё забрали", d.finishWhenEmpty),
-            new ElementToggle("Объявлять в чат", d.announce),
-            new ElementToggle("Вечный ивент (стоит всегда, без объявлений)", d.eternal),
-            new ElementDropdown("Вид вечного ивента", Arrays.asList("Сундук с лутом", "Респавнящийся блок", "Зона регенерации"), Math.max(0, Math.min(2, d.mode))),
-            new ElementInput("Блок: сколько ударов нужно сломать", "5", String.valueOf(d.hits)),
-            new ElementInput("Блок: через сколько вернётся (60, 5m)", "", String.valueOf(d.respawn)),
-            new ElementInput("Блок: что стоит, пока он восстанавливается (0 = воздух, 7 = бедрок)", "7", String.valueOf(d.replaceId)),
-            new ElementInput("Зона: восстанавливать каждые (300, 5m, 1h)", "5m", String.valueOf(d.regenEvery)),
-            new ElementInput("Зона: предупредить игроков за ... сек. (0 = нет)", "10", String.valueOf(d.regenWarn)),
-            new ElementToggle("Табло этого ивента в углу экрана", d.hud),
-            new ElementInput("Ценность мистика (1–100): выше = реже при автозапуске", "20", String.valueOf(d.rarity)),
-            new ElementToggle("Входит в накат («Запуск ивентов»)", d.auto),
-            new ElementDropdown("Цвет названия на табло", colorList("Авто (плагин выберет сам)"), colorIndex(d.hudColor)),
-            new ElementDropdown("Цвет слова в скобках, например (Легендарный)", colorList("По умолчанию (золотой)"), colorIndex(d.hudRarityColor)),
-            new ElementInput("Цвета по словам, по порядку через пробел (пример: 5 6 c). Пусто = выбор выше", "5 6 c", d.hudWords)
-         ),
-         r -> {
-            boolean wasRegen = d.isRegen();
-            d.title = EventData.cleanTitle(in(r, 0).replace('&', '§'));
-
-            d.place = in(r, 1).replace('&', '§');
-            int du = EventsPlugin.parseTime(in(r, 2));
-            if (du > 0) {
-               d.duration = du;
-            }
-
-            int de = EventsPlugin.parseTime(in(r, 3));
-            if (de > 0) {
-               d.delay = de;
-            }
-
-            d.holoHeight = num(in(r, 4), d.holoHeight);
-            d.protectRadius = Math.max(0, inum(in(r, 5), d.protectRadius));
-            d.finishWhenEmpty = r.getToggleResponse(6);
-            d.announce = r.getToggleResponse(7);
-            boolean et = r.getToggleResponse(8);
-            if (et && !d.eternal) {
-               d.randomSpawn = false;
-               d.announce = false;
-               d.raid = false;
-            }
-
-            if (!et && d.eternal) {
-               d.running = false;
-            }
-
-            d.eternal = et;
-            d.mode = r.getDropdownResponse(9).getElementID();
-            d.hits = Math.max(1, Math.min(1000, inum(in(r, 10), d.hits)));
-            int rs = EventsPlugin.parseTime(in(r, 11));
-            if (rs > 0) {
-               d.respawn = rs;
-            }
-
-            d.replaceId = Math.max(0, inum(in(r, 12), d.replaceId));
-            int re = EventsPlugin.parseTime(in(r, 13));
-            if (re > 0) {
-               d.regenEvery = Math.max(10, re);
-            }
-
-            d.regenWarn = Math.max(0, inum(in(r, 14), d.regenWarn));
-            d.hud = r.getToggleResponse(15);
-            d.rarity = EventData.clampRarity(inum(in(r, 16), d.rarity));
-            d.auto = r.getToggleResponse(17);
-            int c1 = r.getDropdownResponse(18).getElementID();
-            int c2 = r.getDropdownResponse(19).getElementID();
-            d.hudColor = c1 <= 0 ? "" : Hud.COLOR_CODES[c1 - 1];
-            d.hudRarityColor = c2 <= 0 ? "" : Hud.COLOR_CODES[c2 - 1];
-            d.hudWords = Hud.parseWords(in(r, 20));
-            this.save(d);
-            if (wasRegen && !d.isRegen()) {
-               this.pl.regen.stop(d, false);
-            } else if (!wasRegen && d.isRegen() && d.running) {
-               String er = this.pl.start(d, d.delay);
-               if (er != null) {
-                  p.sendMessage("§6[Event] §f§c" + er);
-               }
-            }
-
-            p.sendMessage("§6[Event] §fСохранено");
-            this.back(p, d);
-         }
-      );
-   }
-
-   private void raidForm(Player p, EventData d) {
-      this.custom(
-         p,
-         "Постройка по миру: " + d.name,
-         els(
-            new ElementToggle("Постройка по миру (нужен ключ, исчезает после открытия)", d.raid),
-            new ElementInput("ID ключа (одинаковый ID = один и тот же ключ)", "secret", d.keyId),
-            new ElementToggle("Ключ расходуется при открытии контейнера", d.keyConsume),
-            new ElementInput("Исчезнет через ... после открытия ВСЕХ контейнеров (15m)", "15m", String.valueOf(d.closeAfter)),
-            new ElementInput("Макс. время жизни, если не открыли (0 = без лимита)", "0", String.valueOf(d.maxLife)),
-            new ElementInput("Как часто появляется новая (30m)", "30m", String.valueOf(d.raidInterval)),
-            new ElementInput("Сколько построек одновременно", "2", String.valueOf(d.raidMax)),
-            new ElementToggle("Уникальная: появляется только 1 раз", d.unique),
-            new ElementToggle("Сбросить уникальность (разрешить появиться снова)", false),
-            new ElementToggle("Объявлять в чат при появлении", d.announce),
-            new ElementToggle("Выдать мне 5 секретных ключей", false)
-         ),
-         r -> {
-            boolean raid = r.getToggleResponse(0);
-            if (raid && !d.raid) {
-               d.announce = false;
-               d.randomSpawn = true;
-               d.eternal = false;
-               d.running = false;
-            }
-
-            if (!raid && d.raid) {
-               d.running = false;
-            }
-
-            d.raid = raid;
-            String k = in(r, 1);
-            if (!k.isEmpty()) {
-               d.keyId = k;
-            }
-
-            d.keyConsume = r.getToggleResponse(2);
-            int ca = EventsPlugin.parseTime(in(r, 3));
-            if (ca > 0) {
-               d.closeAfter = ca;
-            }
-
-            int ml = EventsPlugin.parseTime(in(r, 4));
-            if (ml >= 0) {
-               d.maxLife = ml;
-            }
-
-            int ri = EventsPlugin.parseTime(in(r, 5));
-            if (ri > 0) {
-               d.raidInterval = ri;
-            }
-
-            d.raidMax = Math.max(1, Math.min(20, inum(in(r, 6), d.raidMax)));
-            d.unique = r.getToggleResponse(7);
-            if (r.getToggleResponse(8)) {
-               d.uniqueDone = false;
-            }
-
-            d.announce = r.getToggleResponse(9);
-            if (r.getToggleResponse(10)) {
-               for (Item left : p.getInventory().addItem(new Item[]{this.pl.makeKey(d, 5)})) {
-                  p.getLevel().dropItem(p, left);
-               }
-
-               p.sendMessage("§6[Event] §fВыдано 5 ключей (ID ключа: §e" + d.keyId + "§f)");
-            }
-
-            this.save(d);
-            p.sendMessage("§6[Event] §fСохранено");
-            this.back(p, d);
-         }
-      );
-   }
-
-   private void randomForm(Player p, EventData d) {
-      this.custom(
-         p,
-         "Случайные координаты: " + d.name,
-         els(
-            new ElementToggle("Спавнить на случайных координатах", d.randomSpawn),
-            new ElementInput("Мир (пусто = мир ивента)", "world", d.randWorld),
-            new ElementToggle("Центр зоны = моя позиция", false),
-            new ElementToggle("Сбросить центр на спавн мира", false),
-            new ElementInput("Мин. расстояние от центра (блоки)", "0", String.valueOf(d.randMin)),
-            new ElementInput("Макс. расстояние от центра (блоки). Лучше по уже сгенерированной области", "1000", String.valueOf(d.randMax)),
-            new ElementInput("Смещение по высоте (-1, если в структуре есть пол)", "0", String.valueOf(d.yOffset))
-         ),
-         r -> {
-            d.randomSpawn = r.getToggleResponse(0);
-            d.randWorld = in(r, 1);
-            if (r.getToggleResponse(3)) {
-               d.hasRandCenter = false;
-            }
-
-            if (r.getToggleResponse(2)) {
-               d.hasRandCenter = true;
-               d.randCx = p.getFloorX();
-               d.randCz = p.getFloorZ();
-               if (d.randWorld.isEmpty()) {
-                  d.randWorld = p.getLevel().getName();
-               }
-            }
-
-            d.randMin = Math.max(0, inum(in(r, 4), d.randMin));
-            d.randMax = Math.max(d.randMin + 1, inum(in(r, 5), d.randMax));
-            d.yOffset = inum(in(r, 6), d.yOffset);
-            this.save(d);
-            p.sendMessage("§6[Event] §fСохранено. Центр зоны: " + (d.hasRandCenter ? d.randCx + " " + d.randCz : "спавн мира"));
-            this.back(p, d);
-         }
-      );
-   }
-
-   public void points(Player p, EventData d) {
-      boolean blk = d.eternal && d.mode == 1;
-      boolean raid = isRaid(d);
-      List<String> b = new ArrayList<>();
-      b.add("§2Добавить: нажать на блок");
-      b.add("§2Добавить сундук перед собой");
-
-      for (int i = 0; i < d.points.size(); i++) {
-         EventPoint e = d.points.get(i);
-         b.add("#" + (i + 1) + " " + pointType(e) + " §7" + (d.ox + e.x) + " " + (d.oy + e.y) + " " + (d.oz + e.z));
-      }
-
-      b.add("Назад");
-      String text;
-      if (blk) {
-         text = "Режим «респавнящийся блок»: любой блок можно добавить как точку. Его нужно сломать несколько раз, чтобы получить ресурсы из наборов лута, потом он вернётся через время. Над каждым блоком голограмма.";
-      } else if (raid) {
-         text = "Для постройки контейнеры (сундуки, бочки, шалкеры, эндер-сундуки) находятся автоматически при сохранении структуры. Каждый открывается секретным ключом. Эти точки обычно вручную не добавляют.";
-      } else {
-         text = "Любой блок может быть ивентом: сундук, бочка, шалкер, эндер-сундук или обычный. Нажатие открывает окно на 54 слота (как двойной сундук), даже если стоит один сундук. Контейнеры в сохранённой структуре добавляются сами. Мобы спавнятся вокруг точки #1.";
-      }
-
-      this.menu(p, "Точки: " + d.name, text, b, i -> {
-         if (i == 0) {
-            this.pl.picking.put(p.getName(), d.name);
-            p.sendMessage("§6[Event] §fНажми ПКМ по блоку, который станет ивентом");
-         } else if (i == 1) {
-            String err = this.addChestFront(p, d);
-            p.sendMessage("§6[Event] §f" + (err == null ? "Сундук добавлен перед тобой" : "§c" + err));
-            this.points(p, d);
-         } else if (i - 2 < d.points.size()) {
-            int idx = i - 2;
-            this.menu(p, "Точка #" + (idx + 1), "Удалить эту точку?", Arrays.asList("§4Удалить", "Назад"), j -> {
-               if (j == 0) {
-                  d.points.remove(idx);
-                  this.save(d);
-               }
-
-               this.points(p, d);
-            });
-         } else {
-            this.back(p, d);
-         }
-      });
-   }
-
-   private void loot(Player p, EventData d) {
-      List<String> b = new ArrayList<>();
-      b.add("§2Добавить набор");
-
-      for (int i = 0; i < d.sets.size(); i++) {
-         LootSet s = d.sets.get(i);
-         b.add(i + 1 + ". " + s.name + " §7(" + s.items.size() + " предм., " + (s.one ? "один из" : "по шансам") + ", " + n(s.chance) + "%)");
-      }
-
-      b.add("Назад");
-      this.menu(
-         p,
-         "Лут: " + d.name,
-         "Лут состоит из наборов. Каждый набор бросается отдельно, поэтому выпадает разное. Набор настраивается в окне на 27 слотов: кладёшь предметы, закрываешь, задаёшь шансы. У постройки каждый контейнер получает свой бросок.",
-         b,
-         ix -> {
-            if (ix == 0) {
-               LootSet sx = new LootSet();
-               sx.name = "Набор " + (d.sets.size() + 1);
-               d.sets.add(sx);
-               this.save(d);
-               this.openEditor(p, d, sx);
-            } else if (ix - 1 < d.sets.size()) {
-               this.setMenu(p, d, d.sets.get(ix - 1));
-            } else {
-               this.back(p, d);
-            }
-         }
-      );
-   }
-
-   private void setMenu(Player p, EventData d, LootSet s) {
-      String info = "§7Предметов: §f"
-         + s.items.size()
-         + "\n§7Режим: §f"
-         + (s.one ? "выпадает ОДИН предмет (шанс = вес)" : "каждый предмет по своему шансу")
-         + "\n§7Бросков: §f"
-         + s.rolls
-         + "  §7Шанс набора: §f"
-         + n(s.chance)
-         + "%";
-      this.menu(
-         p, s.name, info, Arrays.asList("§2Изменить предметы (окно 27 слотов)", "Шансы предметов", "Настройки набора", "§4Удалить набор", "Назад"), i -> {
-            switch (i) {
-               case 0:
-                  this.openEditor(p, d, s);
-                  break;
-               case 1:
-                  this.chanceForm(p, d, s);
-                  break;
-               case 2:
-                  this.setSettings(p, d, s);
-                  break;
-               case 3:
-                  d.sets.remove(s);
-                  this.save(d);
-                  p.sendMessage("§6[Event] §fНабор удалён");
-                  this.loot(p, d);
-                  break;
-               default:
-                  this.loot(p, d);
-            }
-         }
-      );
-   }
-
-   private void openEditor(final Player p, final EventData d, final LootSet s) {
-      final Map<String, Double> old = new HashMap<>();
-
-      for (LootEntry e : s.items) {
-         old.putIfAbsent(e.data, e.chance);
-      }
-
-      final List<Item> pre = new ArrayList<>();
-
-      for (int i = 0; i < s.items.size() && i < 27; i++) {
-         pre.add(s.items.get(i).toItem());
-      }
-
-      p.sendMessage("§6[Event] §fОткрываю окно набора...");
-      this.pl.getServer().getScheduler().scheduleDelayedTask(this.pl, new Task() {
-         public void onRun(int tick) {
-            if (p.isOnline()) {
-               LootEditor.open(Gui.this.pl, p, "§6" + s.name + " §7- клади предметы", pre, (pp, items) -> {
-                  List<LootEntry> list = new ArrayList<>();
-
-                  for (Item it : items) {
-                     LootEntry ne = LootEntry.of(it, 0.0);
-                     ne.chance = old.getOrDefault(ne.data, s.one ? 10.0 : 100.0);
-                     list.add(ne);
-                  }
-
-                  s.items = list;
-                  Gui.this.save(d);
-                  if (pp.isOnline()) {
-                     pp.sendMessage("§6[Event] §fВ наборе предметов: §e" + list.size());
-                     if (list.isEmpty()) {
-                        Gui.this.setMenu(pp, d, s);
-                     } else {
-                        Gui.this.chanceForm(pp, d, s);
-                     }
-                  }
-               });
-            }
-         }
-      }, 8);
-   }
-
-   private void chanceForm(Player p, EventData d, LootSet s) {
-      if (s.items.isEmpty()) {
-         p.sendMessage("§6[Event] §f§cВ наборе нет предметов");
-         this.setMenu(p, d, s);
-      } else {
-         List<Element> e = new ArrayList<>();
-
-         for (LootEntry le : s.items) {
-            Item it = le.toItem();
-            e.add(new ElementInput(it.getName() + " x" + it.getCount() + (s.one ? " - вес" : " - шанс в %"), s.one ? "10" : "100", n(le.chance)));
-         }
-
-         e.add(new ElementToggle("Вернуть предметы мне в инвентарь", false));
-         this.custom(p, "Шансы: " + s.name, e, r -> {
-            double max = s.one ? 100000.0 : 100.0;
-
-            for (int i = 0; i < s.items.size(); i++) {
-               LootEntry lexx = s.items.get(i);
-               lexx.chance = Math.max(0.0, Math.min(max, num(in(r, i), lexx.chance)));
-            }
-
-            if (r.getToggleResponse(s.items.size())) {
-               for (LootEntry lex : s.items) {
-                  for (Item left : p.getInventory().addItem(new Item[]{lex.toItem()})) {
-                     p.getLevel().dropItem(p, left);
-                  }
-               }
-            }
-
-            this.save(d);
-            p.sendMessage("§6[Event] §fШансы сохранены");
-            this.setMenu(p, d, s);
+            this.step = next;
+            this.refresh();
          });
       }
    }
 
-   private void setSettings(Player p, EventData d, LootSet s) {
-      this.custom(
-         p,
-         "Набор: " + s.name,
-         els(
-            new ElementInput("Название набора", "Редкое", s.name.replace('§', '&')),
-            new ElementToggle("Выпадает ОДИН предмет (шанс = вес). Выкл: каждый по своему шансу", s.one),
-            new ElementInput("Сколько раз бросать набор", "1", String.valueOf(s.rolls)),
-            new ElementInput("Шанс, что набор сработает вообще (%)", "100", n(s.chance))
-         ),
-         r -> {
-            String nm = in(r, 0);
-            if (!nm.isEmpty()) {
-               s.name = nm.replace('&', '§');
-            }
+   static final class Listener implements org.bukkit.event.Listener {
+      private final EventsPlugin pl;
 
-            s.one = r.getToggleResponse(1);
-            s.rolls = Math.max(1, Math.min(20, inum(in(r, 2), s.rolls)));
-            s.chance = Math.max(0.0, Math.min(100.0, num(in(r, 3), s.chance)));
-            this.save(d);
-            p.sendMessage("§6[Event] §fСохранено");
-            this.setMenu(p, d, s);
-         }
-      );
-   }
-
-   private void mobs(Player p, EventData d) {
-      List<String> b = new ArrayList<>();
-      b.add("§2Добавить моба");
-
-      for (MobDef m : d.mobs) {
-         b.add(m.name + " §7(" + m.type + " x" + m.count + ", " + n(m.hp) + " HP)");
+      Listener(EventsPlugin pl) {
+         this.pl = pl;
       }
 
-      b.add("Назад");
-      this.menu(
-         p,
-         "Мобы: " + d.name,
-         "Мобы спавнятся вокруг первой точки ивента и исчезают, когда ивент заканчивается. В режиме «респавнящийся блок» мобы не используются.",
-         b,
-         i -> {
-            if (i == 0) {
-               this.mobForm(p, d, new MobDef(), true);
-            } else if (i - 1 < d.mobs.size()) {
-               this.mobForm(p, d, d.mobs.get(i - 1), false);
-            } else {
-               this.back(p, d);
-            }
+      @EventHandler(priority = EventPriority.HIGH)
+      public void onClick(InventoryClickEvent e) {
+         Inventory top = e.getView().getTopInventory();
+         if (!(top.getHolder() instanceof Menu m)) {
+            return;
          }
-      );
-   }
-
-   private void mobForm(Player p, EventData d, MobDef m, boolean isNew) {
-      int idx = TYPES.indexOf(m.type);
-      List<Element> e = els(
-         new ElementDropdown("Тип моба", TYPES, Math.max(idx, 0)),
-         new ElementInput("Свой тип (если нет в списке, иначе пусто)", "Zombie", idx < 0 ? m.type : ""),
-         new ElementInput("Имя над мобом (цвета через &)", "&cСтраж", m.name.replace('§', '&')),
-         new ElementInput("HP", "", n(m.hp)),
-         new ElementInput("Количество", "", String.valueOf(m.count)),
-         new ElementInput("Радиус спавна от главной точки", "", n(m.radius)),
-         new ElementInput("Размер (1 = обычный)", "", n(m.scale)),
-         new ElementToggle("Падает дроп", m.drops),
-         new ElementToggle("Спавнить при открытии (иначе сразу)", m.onOpen)
-      );
-      if (!isNew) {
-         e.add(new ElementToggle("§cУдалить этого моба", false));
-      }
-
-      this.custom(p, isNew ? "Новый моб" : "Моб: " + m.type, e, r -> {
-         if (!isNew && r.getToggleResponse(9)) {
-            d.mobs.remove(m);
+         e.setCancelled(true);
+         if (!(e.getWhoClicked() instanceof Player p) || e.getClickedInventory() == null) {
+            return;
+         }
+         if (!p.hasPermission("events.admin")) {
+            p.closeInventory();
+            return;
+         }
+         if (e.getClickedInventory() == top) {
+            var a = m.acts.get(e.getSlot());
+            if (a != null) {
+               a.accept(p, e.getClick());
+            }
          } else {
-            String custom = in(r, 1);
-            m.type = custom.isEmpty() ? TYPES.get(r.getDropdownResponse(0).getElementID()) : custom;
-            String nm = in(r, 2);
-            if (!nm.isEmpty()) {
-               m.name = nm.replace('&', '§');
-            }
-
-            m.hp = Math.max(1.0, num(in(r, 3), m.hp));
-            m.count = Math.max(1, Math.min(50, inum(in(r, 4), m.count)));
-            m.radius = Math.max(0.0, num(in(r, 5), m.radius));
-            m.scale = Math.max(0.1, num(in(r, 6), m.scale));
-            m.drops = r.getToggleResponse(7);
-            m.onOpen = r.getToggleResponse(8);
-            if (isNew) {
-               d.mobs.add(m);
+            ItemStack it = e.getCurrentItem();
+            if (it != null && !it.getType().isAir()) {
+               m.bottom(p, e.getSlot(), it.clone());
             }
          }
+      }
 
-         this.save(d);
-         this.mobs(p, d);
-      });
-   }
-
-   private void structure(Player p, EventData d) {
-      String info = "Выдели территорию топором (ЛКМ — точка 1, ПКМ — точка 2). Для неровной пещеры выдели одну зону и нажми «Выделить пещеру по контуру». Воздух внутри сохраняется. У вечных сундука и блока структура не используется, у «Зоны регенерации» это и есть восстанавливаемая область.\n§7Выделение: §f"
-         + this.pl.selStatus(p)
-         + "\n§7Сейчас: §f"
-         + (d.hasStructure ? "есть (контейнеров: " + d.points.size() + ")" : "нет")
-         + "\n§7Место ивента (если случайный спавн выключен): §f"
-         + (d.hasOrigin ? d.ox + " " + d.oy + " " + d.oz : "не задано");
-      this.menu(
-         p,
-         "Структура: " + d.name,
-         info,
-         Arrays.asList("§2Сохранить из выделения", "Выдать топор", "Перенести ивент на мою позицию", "§cУбрать структуру", "Выделить пещеру по контуру", "Очистить выделение", "Добавить прямоугольную часть", "Назад"),
-         i -> {
-            switch (i) {
-               case 0:
-                  p.sendMessage("§6[Event] §f" + this.pl.saveStructure(p, d));
-                  this.structure(p, d);
-                  break;
-               case 1:
-                  this.pl.giveWand(p);
-                  break;
-               case 2:
-                  if (this.pl.isRunning(d)) {
-                     p.sendMessage("§cСначала останови ивент.");
-                     this.structure(p, d);
-                     break;
-                  }
-                  d.world = p.getLevel().getName();
-                  d.hasOrigin = true;
-                  d.ox = p.getFloorX();
-                  d.oy = p.getFloorY();
-                  d.oz = p.getFloorZ();
-                  this.save(d);
-                  p.sendMessage("§6[Event] §fИвент будет появляться от §e" + d.ox + " " + d.oy + " " + d.oz + " §f(мин. угол структуры)");
-                  this.structure(p, d);
-                  break;
-               case 3:
-                  this.pl.regen.stop(d, false);
-                  this.pl.structFile(d.name).delete();
-                  d.hasStructure = false;
-                  this.save(d);
-                  p.sendMessage("§6[Event] §fСтруктура убрана, точки остались");
-                  this.structure(p, d);
-                  break;
-               case 4:
-                  p.sendMessage(EventsPlugin.P + this.pl.addSelectionPart(p, true));
-                  this.structure(p, d);
-                  break;
-               case 5:
-                  this.pl.clearSelection(p);
-                  this.structure(p, d);
-                  break;
-               case 6:
-                  p.sendMessage(EventsPlugin.P + this.pl.addSelectionPart(p, false));
-                  this.structure(p, d);
-                  break;
-               default:
-                  this.back(p, d);
-            }
+      @EventHandler(priority = EventPriority.HIGH)
+      public void onDrag(InventoryDragEvent e) {
+         if (e.getView().getTopInventory().getHolder() instanceof Menu) {
+            e.setCancelled(true);
          }
-      );
+      }
    }
 
-   private void schedule(Player p, EventData d) {
-      this.custom(
-         p,
-         "Автозапуск: " + d.name,
-         els(new ElementInput("Время запуска (HH:mm, через запятую). Из мистиков на одно время выбирается один по ценности. Пусто = выкл.", "18:00, 21:30", String.join(", ", d.times))),
-         r -> {
-            List<String> t = new ArrayList<>();
+   // ───────────────────────── главное меню ─────────────────────────
 
-            for (String s : in(r, 0).split(",")) {
-               s = s.trim();
-               if (s.matches("\\d{1,2}:\\d{2}")) {
-                  t.add(s.length() == 4 ? "0" + s : s);
+   static final class Main extends Menu {
+      private final int page;
+
+      Main(EventsPlugin pl, int page) {
+         super(pl, 6, "§8Ивенты");
+         this.page = page;
+      }
+
+      @Override
+      void build() {
+         List<EventDef> all = this.pl.events();
+         int from = this.page * 45;
+         for (int i = 0; i < 45 && from + i < all.size(); i++) {
+            EventDef d = all.get(from + i);
+            ActiveEvent a = this.pl.activeOf(d);
+            ItemStack it = T.item(a != null ? Material.ENDER_CHEST : Material.CHEST, d.title,
+               "§7Мир: §f" + d.world, "§7Ценность: §f" + d.rarity, "§7Открыт: §f" + T.time(d.duration),
+               a != null ? "§aИдёт: " + a.state + " §7(" + a.cx + " " + a.cy + " " + a.cz + ")" : "§8Не идёт",
+               "§8Нажми для настроек");
+            this.put(i, it, (p, c) -> new EventMenu(this.pl, d).open(p));
+         }
+         if (this.page > 0) {
+            this.put(45, T.item(Material.ARROW, "§7Назад"), (p, c) -> new Main(this.pl, this.page - 1).open(p));
+         }
+         if (from + 45 < all.size()) {
+            this.put(53, T.item(Material.ARROW, "§7Дальше"), (p, c) -> new Main(this.pl, this.page + 1).open(p));
+         }
+         this.put(47, T.item(Material.EMERALD, "§aСоздать ивент"), (p, c) -> this.pl.prompt.ask(p, "Введи название нового ивента", s -> {
+            if (s != null && !s.isBlank()) {
+               if (this.pl.event(s) != null) {
+                  p.sendMessage(T.c("§cИвент с таким именем уже есть"));
+               } else {
+                  new EventMenu(this.pl, this.pl.createEvent(s)).open(p);
+                  return;
                }
             }
+            new Main(this.pl, 0).open(p);
+         }));
+         this.put(48, T.item(Material.GRASS_BLOCK, "§aЗоны регенерации", "§7Зоны, которые сами восстанавливаются"), (p, c) -> new ZonesMenu(this.pl).open(p));
+         this.put(49, T.item(Material.CLOCK, "§eНакат ивентов", "§7Автозапуск из пула по редкости", "§7Сейчас: " + T.onOff(this.pl.auto.enabled)), (p, c) -> new AutoMenu(this.pl).open(p));
+         this.put(50, T.item(Material.GOLDEN_AXE, "§6Топор выделения", "§7Для структур и зон"), (p, c) -> {
+            p.getInventory().addItem(this.pl.wand());
+            p.sendMessage(T.c("§aТопор выдан: ЛКМ - точка 1, ПКМ - точка 2"));
+         });
+         this.put(51, T.item(Material.COMMAND_BLOCK, "§7Перезагрузить настройки"), (p, c) -> {
+            this.pl.reloadAll();
+            new Main(this.pl, 0).open(p);
+         });
+         this.put(52, T.item(Material.BARRIER, "§cОстановить все идущие"), (p, c) -> {
+            for (ActiveEvent a : new ArrayList<>(this.pl.activeEvents())) {
+               this.pl.stopEvent(a);
+            }
+            this.refresh();
+         });
+      }
+   }
 
-            d.times = t;
-            this.save(d);
-            p.sendMessage("§6[Event] §fАвтозапуск: " + (t.isEmpty() ? "выкл" : t.toString()));
-            this.back(p, d);
+   // ───────────────────────── настройки ивента ─────────────────────────
+
+   static final class EventMenu extends Menu {
+      private final EventDef d;
+      private boolean confirm;
+
+      EventMenu(EventsPlugin pl, EventDef d) {
+         super(pl, 6, "§8" + T.strip(d.title));
+         this.d = d;
+      }
+
+      private void save() {
+         this.pl.saveEvent(this.d);
+      }
+
+      @Override
+      void build() {
+         EventDef d = this.d;
+         this.put(0, T.item(Material.NAME_TAG, "§eНазвание", "§7Сейчас: §r" + d.title, "§8Цвета через &"), (p, c) -> this.pl.prompt.ask(p, "Введи новое название (цвета через &)", s -> {
+            if (s != null && !s.isBlank()) {
+               d.title = T.color(s);
+               this.save();
+            }
+            new EventMenu(this.pl, d).open(p);
+         }));
+         this.put(1, T.item(Material.COMPASS, "§eМесто (текст в объявлении)", "§7Сейчас: §f" + (d.place.isEmpty() ? "мир ивента" : d.place)), (p, c) -> this.pl.prompt.ask(p, "Введи название места (например: Пустошь)", s -> {
+            if (s != null) {
+               d.place = T.color(s);
+               this.save();
+            }
+            new EventMenu(this.pl, d).open(p);
+         }));
+         this.put(2, T.item(Material.GRASS_BLOCK, "§eМир", "§7Сейчас: §f" + d.world, "§8Нажми, чтобы выбрать"), (p, c) -> new WorldPick(this.pl, w -> {
+            d.world = w;
+            this.save();
+         }, pl2 -> new EventMenu(this.pl, d).open(pl2)).open(p));
+         this.num(3, Material.NETHER_STAR, "§eЦенность мистика (1-100)", String.valueOf(d.rarity), () -> d.rarity, v -> d.rarity = v, 1, 100, this::save);
+         this.num(4, Material.CLOCK, "§eОткрыт для лута (сек)", T.time(d.duration), () -> d.duration, v -> d.duration = v, 10, 86400, this::save);
+         this.num(5, Material.REPEATER, "§eДо открытия (сек)", T.time(d.delay), () -> d.delay, v -> d.delay = v, 0, 86400, this::save);
+         this.num(6, Material.SHIELD, "§eПриват вокруг (блоков)", String.valueOf(d.protectRadius), () -> d.protectRadius, v -> d.protectRadius = v, 0, 64, this::save);
+         this.stepBtn(7, 1, 5, 10, 60, 300, 1000);
+
+         this.toggle(9, Material.ENDER_PEARL, "§eСлучайные координаты", d.randomSpawn, v -> d.randomSpawn = v, this::save);
+         this.put(10, T.item(Material.LODESTONE, "§eЦентр поиска", "§7Сейчас: §f" + (d.hasCenter ? d.randCx + " " + d.randCz : "центр границы мира"),
+            "§8ЛКМ: центр = где стою", "§8ПКМ: сбросить"), (p, c) -> {
+            if (c.isRightClick()) {
+               d.hasCenter = false;
+            } else {
+               d.hasCenter = true;
+               d.randCx = p.getLocation().getBlockX();
+               d.randCz = p.getLocation().getBlockZ();
+               d.world = p.getWorld().getName();
+            }
+            this.save();
+            this.refresh();
+         });
+         this.num(11, Material.IRON_NUGGET, "§eРадиус поиска: от", String.valueOf(d.randMin), () -> d.randMin, v -> d.randMin = Math.min(v, d.randMax - 1), 0, 30000000, this::save);
+         this.num(12, Material.GOLD_NUGGET, "§eРадиус поиска: до", String.valueOf(d.randMax), () -> d.randMax, v -> d.randMax = Math.max(v, d.randMin + 1), 1, 30000000, this::save);
+         this.num(13, Material.LADDER, "§eСмещение по высоте", String.valueOf(d.yOffset), () -> d.yOffset, v -> d.yOffset = v, -64, 64, this::save);
+         this.put(14, T.item(Material.RED_BED, "§eФиксированное место", "§7Сейчас: §f" + (d.hasOrigin ? d.ox + " " + d.oy + " " + d.oz : "не задано"),
+            "§7Работает, если случайные координаты выключены", "§8Нажми: угол структуры = где стою"), (p, c) -> {
+            Location l = p.getLocation();
+            d.hasOrigin = true;
+            d.ox = l.getBlockX();
+            d.oy = l.getBlockY();
+            d.oz = l.getBlockZ();
+            d.world = p.getWorld().getName();
+            this.save();
+            this.refresh();
+         });
+
+         this.toggle(18, Material.BELL, "§eОбъявления в чат", d.announce, v -> d.announce = v, this::save);
+         this.toggle(19, Material.OAK_SIGN, "§eТабло в углу экрана", d.hud, v -> d.hud = v, this::save);
+         this.toggle(20, Material.DAYLIGHT_DETECTOR, "§eВходит в накат", d.auto, v -> d.auto = v, this::save);
+         this.toggle(21, Material.BARREL, "§eКончить, когда всё забрали", d.finishWhenEmpty, v -> d.finishWhenEmpty = v, this::save);
+         this.put(22, T.item(Material.WRITABLE_BOOK, "§eЗапуск по времени", "§7Сейчас: §f" + (d.times.isEmpty() ? "нет" : String.join(" ", d.times)), "§8Формат: 18:00 21:30 (по времени сервера)"), (p, c) -> this.pl.prompt.ask(p, "Введи время запуска через пробел (18:00 21:30) или «-» чтобы убрать", s -> {
+            if (s != null) {
+               d.times.clear();
+               for (String t : s.split("\\s+")) {
+                  if (t.matches("\\d{1,2}:\\d{2}")) {
+                     String[] hm = t.split(":");
+                     int h = Integer.parseInt(hm[0]);
+                     int m = Integer.parseInt(hm[1]);
+                     if (h < 24 && m < 60) {
+                        d.times.add(String.format("%02d:%02d", h, m));
+                     }
+                  }
+               }
+               this.save();
+            }
+            new EventMenu(this.pl, d).open(p);
+         }));
+
+         int items = 0;
+         for (LootSet s : d.sets) {
+            items += s.items.size();
          }
-      );
+         this.put(27, T.item(Material.CHEST, "§aЛут", "§7Наборов: §f" + d.sets.size(), "§7Предметов: §f" + items), (p, c) -> new LootMenu(this.pl, d).open(p));
+         this.put(28, T.item(Material.STRUCTURE_BLOCK, "§aСтруктура", "§7Сейчас: §f" + (d.structure.isEmpty() ? "один сундук" : d.structure), "§8Нажми, чтобы выбрать или сохранить"), (p, c) -> new StructPick(this.pl, d).open(p));
+         this.put(29, T.item(Material.GRAY_DYE, "§7Убрать структуру (один сундук)"), (p, c) -> {
+            d.structure = "";
+            this.save();
+            this.refresh();
+         });
+
+         ActiveEvent a = this.pl.activeOf(d);
+         this.put(36, T.item(Material.LIME_CONCRETE, "§aЗапустить сейчас", a != null ? "§cУже идёт" : "§7Место ищется без лагов"), (p, c) -> {
+            String err = this.pl.startEvent(d, -1, p);
+            p.sendMessage(T.c(err == null ? "§aЗапускаю, ищу место..." : "§c" + err));
+            p.closeInventory();
+         });
+         this.put(37, T.item(Material.RED_CONCRETE, "§cОстановить"), (p, c) -> {
+            ActiveEvent x = this.pl.activeOf(d);
+            if (x != null) {
+               this.pl.stopEvent(x);
+            }
+            this.refresh();
+         });
+         if (a != null) {
+            this.put(38, T.item(Material.ENDER_EYE, "§bТелепорт к ивенту", "§7" + a.cx + " " + a.cy + " " + a.cz), (p, c) -> {
+               p.teleport(new Location(a.w, a.cx + 0.5, a.cy + 1, a.cz + 0.5));
+               p.closeInventory();
+            });
+         }
+         this.put(40, T.item(Material.TNT, this.confirm ? "§4Нажми ещё раз - удалить навсегда" : "§cУдалить ивент"), (p, c) -> {
+            if (!this.confirm) {
+               this.confirm = true;
+               this.refresh();
+            } else {
+               this.pl.deleteEvent(d);
+               new Main(this.pl, 0).open(p);
+            }
+         });
+         this.back(45, p -> new Main(this.pl, 0).open(p));
+      }
+   }
+
+   // ───────────────────────── выбор мира / структуры ─────────────────────────
+
+   static final class WorldPick extends Menu {
+      private final Consumer<String> pick;
+      private final Consumer<Player> back;
+
+      WorldPick(EventsPlugin pl, Consumer<String> pick, Consumer<Player> back) {
+         super(pl, 6, "§8Выбери мир");
+         this.pick = pick;
+         this.back = back;
+      }
+
+      @Override
+      void build() {
+         int i = 0;
+         for (World w : Bukkit.getWorlds()) {
+            if (i >= 45) {
+               break;
+            }
+            Material m = switch (w.getEnvironment()) {
+               case NETHER -> Material.NETHERRACK;
+               case THE_END -> Material.END_STONE;
+               default -> Material.GRASS_BLOCK;
+            };
+            String n = w.getName();
+            this.put(i++, T.item(m, "§f" + n, "§7Игроков: " + w.getPlayers().size()), (p, c) -> {
+               this.pick.accept(n);
+               this.back.accept(p);
+            });
+         }
+         this.back(49, this.back);
+      }
+   }
+
+   static final class StructPick extends Menu {
+      private final EventDef d;
+
+      StructPick(EventsPlugin pl, EventDef d) {
+         super(pl, 6, "§8Структура ивента");
+         this.d = d;
+      }
+
+      @Override
+      void build() {
+         List<String> list = this.pl.structures();
+         for (int i = 0; i < 45 && i < list.size(); i++) {
+            String n = list.get(i);
+            boolean cur = n.equals(this.d.structure);
+            this.put(i, T.item(cur ? Material.LIME_CONCRETE : Material.STRUCTURE_BLOCK, "§f" + n, cur ? "§aВыбрана" : "§8Нажми, чтобы выбрать"), (p, c) -> {
+               this.d.structure = n;
+               this.pl.saveEvent(this.d);
+               new EventMenu(this.pl, this.d).open(p);
+            });
+         }
+         this.put(48, T.item(Material.GOLDEN_AXE, "§6Сохранить выделение как структуру", "§7Сначала выдели область топором", "§7Сундуки сохранятся пустыми, лут даёт плагин"), (p, c) -> this.pl.prompt.ask(p, "Введи имя новой структуры", s -> {
+            if (s != null && !s.isBlank()) {
+               String err = this.pl.saveStructure(p, s);
+               if (err != null) {
+                  p.sendMessage(T.c("§c" + err));
+               }
+            }
+            new StructPick(this.pl, this.d).open(p);
+         }));
+         this.back(45, p -> new EventMenu(this.pl, this.d).open(p));
+      }
+   }
+
+   // ───────────────────────── лут ─────────────────────────
+
+   static final class LootMenu extends Menu {
+      private final EventDef d;
+
+      LootMenu(EventsPlugin pl, EventDef d) {
+         super(pl, 6, "§8Лут: " + T.strip(d.title));
+         this.d = d;
+      }
+
+      @Override
+      void build() {
+         for (int i = 0; i < 45 && i < this.d.sets.size(); i++) {
+            LootSet s = this.d.sets.get(i);
+            this.put(i, T.item(Material.CHEST, "§f" + s.name, "§7Предметов: §f" + s.items.size(), "§7Шанс набора: §f" + fmt(s.chance) + "%",
+               "§7Бросков: §f" + s.rolls, "§7Режим: §f" + (s.one ? "один предмет за бросок" : "каждый предмет отдельно"), "§8Нажми, чтобы изменить"), (p, c) -> new SetMenu(this.pl, this.d, s).open(p));
+         }
+         this.put(49, T.item(Material.EMERALD, "§aНовый набор"), (p, c) -> {
+            LootSet s = new LootSet();
+            s.name = "Набор " + (this.d.sets.size() + 1);
+            this.d.sets.add(s);
+            this.pl.saveEvent(this.d);
+            new SetMenu(this.pl, this.d, s).open(p);
+         });
+         this.back(45, p -> new EventMenu(this.pl, this.d).open(p));
+      }
+   }
+
+   static String fmt(double v) {
+      return v == Math.floor(v) ? String.valueOf((long)v) : String.format("%.1f", v);
+   }
+
+   static final class SetMenu extends Menu {
+      private final EventDef d;
+      private final LootSet s;
+      private boolean deleteMode;
+      private boolean confirm;
+
+      SetMenu(EventsPlugin pl, EventDef d, LootSet s) {
+         super(pl, 6, "§8Набор: " + T.strip(s.name));
+         this.d = d;
+         this.s = s;
+         this.step = 5;
+      }
+
+      private void save() {
+         this.pl.saveEvent(this.d);
+      }
+
+      @Override
+      void build() {
+         for (int i = 0; i < 45 && i < this.s.items.size(); i++) {
+            LootItem li = this.s.items.get(i);
+            ItemStack show = li.item.clone();
+            ItemMeta im = show.getItemMeta();
+            if (im != null) {
+               List<net.kyori.adventure.text.Component> lore = im.lore() == null ? new ArrayList<>() : new ArrayList<>(im.lore());
+               lore.add(T.c("§7Шанс: §e" + fmt(li.chance) + "%"));
+               lore.add(T.c(this.deleteMode ? "§cНажми - убрать из набора" : "§8ЛКМ: +" + this.step + "%   ПКМ: -" + this.step + "%"));
+               im.lore(lore);
+               show.setItemMeta(im);
+            }
+            this.put(i, show, (p, c) -> {
+               if (this.deleteMode) {
+                  this.s.items.remove(li);
+               } else {
+                  li.chance = Math.max(0.0, Math.min(100.0, li.chance + (c.isRightClick() ? -this.step : this.step)));
+               }
+               this.save();
+               this.refresh();
+            });
+         }
+         this.back(45, p -> new LootMenu(this.pl, this.d).open(p));
+         this.put(46, T.item(this.deleteMode ? Material.TNT : Material.COMPARATOR, this.deleteMode ? "§cРежим: удаление" : "§aРежим: шанс", "§8Нажми, чтобы переключить"), (p, c) -> {
+            this.deleteMode = !this.deleteMode;
+            this.refresh();
+         });
+         this.stepBtn(47, 1, 5, 10, 25);
+         this.toggle(48, Material.HOPPER, "§eОдин предмет за бросок", this.s.one, v -> this.s.one = v, this::save, "§7Выкл: каждый предмет бросается отдельно");
+         this.num(49, Material.REPEATER, "§eБросков", String.valueOf(this.s.rolls), () -> this.s.rolls, v -> this.s.rolls = v, 1, 64, this::save);
+         this.put(50, T.item(Material.NETHER_STAR, "§eШанс набора", "§7Сейчас: §f" + fmt(this.s.chance) + "%", "§8ЛКМ: +" + this.step + "   ПКМ: -" + this.step), (p, c) -> {
+            this.s.chance = Math.max(0.0, Math.min(100.0, this.s.chance + (c.isRightClick() ? -this.step : this.step)));
+            this.save();
+            this.refresh();
+         });
+         this.put(51, T.item(Material.NAME_TAG, "§eПереименовать", "§7" + this.s.name), (p, c) -> this.pl.prompt.ask(p, "Введи название набора", t -> {
+            if (t != null && !t.isBlank()) {
+               this.s.name = t;
+               this.save();
+            }
+            new SetMenu(this.pl, this.d, this.s).open(p);
+         }));
+         this.put(52, T.item(Material.TNT, this.confirm ? "§4Нажми ещё раз - удалить набор" : "§cУдалить набор"), (p, c) -> {
+            if (!this.confirm) {
+               this.confirm = true;
+               this.refresh();
+            } else {
+               this.d.sets.remove(this.s);
+               this.save();
+               new LootMenu(this.pl, this.d).open(p);
+            }
+         });
+         this.info(53, T.item(Material.BOOK, "§bКак добавить предмет", "§7Нажми на предмет в СВОЁМ инвентаре", "§7(нижняя часть) - он добавится в набор", "§7Максимум 45 предметов"));
+      }
+
+      @Override
+      void bottom(Player p, int slot, ItemStack it) {
+         if (this.s.items.size() >= 45) {
+            p.sendMessage(T.c("§cВ наборе уже 45 предметов"));
+            return;
+         }
+         this.s.items.add(new LootItem(it, 100.0));
+         this.save();
+         this.refresh();
+      }
+   }
+
+   // ───────────────────────── накат ─────────────────────────
+
+   static final class AutoMenu extends Menu {
+      AutoMenu(EventsPlugin pl) {
+         super(pl, 3, "§8Накат ивентов");
+         this.step = 60;
+      }
+
+      @Override
+      void build() {
+         AutoSpawn a = this.pl.auto;
+         this.put(10, T.item(a.enabled ? Material.LIME_CONCRETE : Material.RED_CONCRETE, "§eНакат: " + T.onOff(a.enabled),
+            a.enabled ? "§7До следующего запуска: §f" + T.time(a.secondsLeft()) : "§8Выключен", "§8Нажми, чтобы переключить"), (p, c) -> {
+            a.setEnabled(!a.enabled);
+            this.refresh();
+         });
+         this.num(11, Material.CLOCK, "§eКак часто запускать", T.time(a.interval), () -> a.interval, v -> a.interval = v, 30, 604800, a::save);
+         this.num(12, Material.CHEST, "§eОбычных одновременно", String.valueOf(a.maxNormal), () -> a.maxNormal, v -> a.maxNormal = v, 1, 10, a::save);
+         this.num(13, Material.NETHER_STAR, "§eРедкий с ценности", String.valueOf(a.rareFrom), () -> a.rareFrom, v -> a.rareFrom = v, 1, 100, a::save);
+         this.num(14, Material.ENDER_CHEST, "§eРедких одновременно", String.valueOf(a.rareMax), () -> a.rareMax, v -> a.rareMax = v, 0, 10, a::save);
+         this.put(15, T.item(Material.FIREWORK_ROCKET, "§aЗапустить один сейчас"), (p, c) -> {
+            a.fire();
+            p.sendMessage(T.c("§aПробую запустить ивент из пула"));
+         });
+         this.stepBtn(16, 10, 60, 300, 3600);
+         this.back(18, p -> new Main(this.pl, 0).open(p));
+      }
+   }
+
+   // ───────────────────────── зоны регенерации ─────────────────────────
+
+   static final class ZonesMenu extends Menu {
+      ZonesMenu(EventsPlugin pl) {
+         super(pl, 6, "§8Зоны регенерации");
+      }
+
+      @Override
+      void build() {
+         List<RegenZone> zs = this.pl.zones();
+         for (int i = 0; i < 45 && i < zs.size(); i++) {
+            RegenZone z = zs.get(i);
+            this.put(i, T.item(Material.GRASS_BLOCK, z.title, "§7Мир: §f" + z.world, "§7Размер: §f" + (z.x2 - z.x1 + 1) + "x" + (z.y2 - z.y1 + 1) + "x" + (z.z2 - z.z1 + 1),
+               "§7Каждые: §f" + T.time(z.every), "§7Изменено блоков: §f" + z.pending()), (p, c) -> new ZoneMenu(this.pl, z).open(p));
+         }
+         this.put(49, T.item(Material.EMERALD, "§aСоздать зону из выделения", "§7Выдели область топором, потом нажми"), (p, c) -> {
+            Location[] r = this.pl.region(p);
+            if (r == null) {
+               p.sendMessage(T.c("§cСначала выдели область топором (две точки в одном мире)"));
+               return;
+            }
+            long vol = (long)(r[1].getBlockX() - r[0].getBlockX() + 1) * (r[1].getBlockY() - r[0].getBlockY() + 1) * (r[1].getBlockZ() - r[0].getBlockZ() + 1);
+            if (vol > this.pl.getConfig().getLong("structure.max-blocks", 2000000L)) {
+               p.sendMessage(T.c("§cСлишком большая область: " + vol + " блоков"));
+               return;
+            }
+            this.pl.prompt.ask(p, "Введи название зоны", s -> {
+               if (s != null && !s.isBlank() && this.pl.zone(s) == null) {
+                  RegenZone z = this.pl.createZone(s, r[0], r[1]);
+                  p.sendMessage(T.c("§7Снимаю снимок зоны..."));
+                  z.takeSnapshot(() -> p.sendMessage(T.c("§aЗона §f" + z.name + " §aготова и работает")));
+               } else if (s != null) {
+                  p.sendMessage(T.c("§cПустое имя или зона уже есть"));
+               }
+               new ZonesMenu(this.pl).open(p);
+            });
+         });
+         this.back(45, p -> new Main(this.pl, 0).open(p));
+      }
+   }
+
+   static final class ZoneMenu extends Menu {
+      private final RegenZone z;
+      private boolean confirm;
+
+      ZoneMenu(EventsPlugin pl, RegenZone z) {
+         super(pl, 3, "§8Зона: " + T.strip(z.title));
+         this.z = z;
+         this.step = 30;
+      }
+
+      @Override
+      void build() {
+         RegenZone z = this.z;
+         this.num(10, Material.CLOCK, "§eВосстанавливать каждые", T.time(z.every), () -> z.every, v -> z.every = v, 5, 86400, z::save);
+         this.num(11, Material.BELL, "§eПредупредить за (сек)", String.valueOf(z.warn), () -> z.warn, v -> z.warn = v, 0, 600, z::save);
+         this.toggle(12, Material.HOPPER, "§eУбирать выпавшие предметы", z.clearItems, v -> z.clearItems = v, z::save);
+         this.put(13, T.item(Material.LIME_CONCRETE, "§aВосстановить сейчас", "§7Изменено блоков: §f" + z.pending(), "§7Заодно полная сверка со снимком"), (p, c) -> {
+            z.restore(true);
+            p.sendMessage(T.c("§aЗона восстанавливается"));
+         });
+         this.put(14, T.item(Material.GOLDEN_AXE, "§6Обновить снимок", "§7Новая область = текущее выделение топором", "§7Новый вид зоны запомнится как «правильный»"), (p, c) -> {
+            Location[] r = this.pl.region(p);
+            if (r == null || !r[0].getWorld().getName().equals(z.world)) {
+               p.sendMessage(T.c("§cВыдели топором область в мире зоны"));
+               return;
+            }
+            z.x1 = r[0].getBlockX();
+            z.y1 = r[0].getBlockY();
+            z.z1 = r[0].getBlockZ();
+            z.x2 = r[1].getBlockX();
+            z.y2 = r[1].getBlockY();
+            z.z2 = r[1].getBlockZ();
+            p.sendMessage(T.c("§7Снимаю новый снимок..."));
+            z.takeSnapshot(() -> p.sendMessage(T.c("§aСнимок обновлён")));
+         });
+         this.stepBtn(15, 5, 30, 60, 300);
+         this.put(16, T.item(Material.TNT, this.confirm ? "§4Нажми ещё раз - удалить зону" : "§cУдалить зону"), (p, c) -> {
+            if (!this.confirm) {
+               this.confirm = true;
+               this.refresh();
+            } else {
+               this.pl.deleteZone(z);
+               new ZonesMenu(this.pl).open(p);
+            }
+         });
+         this.back(18, p -> new ZonesMenu(this.pl).open(p));
+      }
    }
 }
