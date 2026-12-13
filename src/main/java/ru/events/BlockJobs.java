@@ -20,6 +20,7 @@ final class BlockJobs {
       private final Structure.Builder backup;
       private final List<int[]> containers;
       private int i;
+      private int limit = Integer.MAX_VALUE;
 
       Place(World w, int ox, int oy, int oz, Structure st, Structure.Builder backup, List<int[]> containers) {
          this.w = w;
@@ -31,9 +32,18 @@ final class BlockJobs {
          this.containers = containers;
       }
 
+      int progress() {
+         return this.i;
+      }
+
+      Place limit(int n) {
+         this.limit = n;
+         return this;
+      }
+
       @Override
       public boolean run(long deadline) {
-         int total = this.st.total();
+         int total = Math.min(this.limit, this.st.total());
          int sx = this.st.sx;
          int sz = this.st.sz;
          int layer = sx * sz;

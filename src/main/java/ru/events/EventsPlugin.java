@@ -211,6 +211,11 @@ public final class EventsPlugin extends JavaPlugin {
       return !this.active.containsKey(d.key()) && !this.starting.contains(d.key());
    }
 
+   /** ивент настроен настолько, что его можно запускать (лут, мир, место) */
+   boolean ready(EventDef d) {
+      return this.canStart(d) && d.hasLoot() && Bukkit.getWorld(d.world) != null && (d.randomSpawn || d.hasOrigin);
+   }
+
    int busyCount() {
       return this.active.size() + this.starting.size();
    }

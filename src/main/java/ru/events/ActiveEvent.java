@@ -75,6 +75,9 @@ final class ActiveEvent {
    private final List<ArmorStand> holo = new ArrayList<>();
    private final List<long[]> tickets = new ArrayList<>();
    private String lastHolo = "";
+   private boolean stopAfterPlace;
+   private Structure.Builder pendingBackup;
+   private BlockJobs.Place pendingPlace;
 
    ActiveEvent(EventsPlugin pl, EventDef d, World w, int ox, int oy, int oz, int sx, int sy, int sz) {
       this.pl = pl;
@@ -139,14 +142,43 @@ final class ActiveEvent {
             this.tickets.add(new long[]{cxx, czz});
          }
       }
+      List<java.util.concurrent.CompletableFuture<?>> fs = new ArrayList<>();
+      for (int cxx = tcx0; cxx <= tcx1; cxx++) {
+         for (int czz = tcz0; czz <= tcz1; czz++) {
+            fs.add(this.w.getChunkAtAsync(cxx, czz, true));
+         }
+      }
+      // чанки под постройкой грузятся асинхронно, и только потом начинается порционная вставка
+      java.util.concurrent.CompletableFuture.allOf(fs.toArray(new java.util.concurrent.CompletableFuture[0]))
+         .whenComplete((v, ex) -> Bukkit.getScheduler().runTask(this.pl, () -> this.startPlace(st)));
+   }
+
+   private void startPlace(Structure st) {
+      if (!this.pl.isEnabled()) {
+         return;
+      }
+      if (this.stopAfterPlace) {
+         this.state = State.ENDING;
+         this.releaseTickets();
+         this.pl.eventEnded(this);
+         return;
+      }
       List<int[]> cs = new ArrayList<>();
       Structure.Builder bk = new Structure.Builder(this.sx, this.sy, this.sz);
-      Sliced.run(this.pl, new BlockJobs.Place(this.w, this.ox, this.oy, this.oz, st, bk, cs), () -> {
+      BlockJobs.Place place = new BlockJobs.Place(this.w, this.ox, this.oy, this.oz, st, bk, cs);
+      this.pendingBackup = bk;
+      this.pendingPlace = place;
+      Sliced.run(this.pl, place, () -> {
+         this.pendingPlace = null;
          this.backup = bk.build();
          this.persist();
          this.liftPlayers();
          this.makeContainers(cs);
          this.state = State.COUNTDOWN;
+         if (this.stopAfterPlace) {
+            this.end(true);
+            return;
+         }
          this.pl.notifyEvent(this, "start");
          if (this.left <= 0) {
             this.open();
@@ -247,6 +279,11 @@ final class ActiveEvent {
       if (this.state == State.ENDING) {
          return;
       }
+      if (this.state == State.PLACING) {
+         // постройка ещё идёт: остановим сразу после неё, чтобы не оставить недострой без бэкапа
+         this.stopAfterPlace = true;
+         return;
+      }
       this.state = State.ENDING;
       this.closeAll();
       this.removeHolo();
@@ -278,6 +315,15 @@ final class ActiveEvent {
       this.state = State.ENDING;
       this.closeAll();
       this.removeHolo();
+      if (this.backup == null && this.pendingPlace != null) {
+         // выключение посреди постройки: откатываем только то, что успели поставить
+         try {
+            int n = this.pendingPlace.progress();
+            new BlockJobs.Place(this.w, this.ox, this.oy, this.oz, this.pendingBackup.build(), null, null).limit(n).run(Long.MAX_VALUE);
+         } catch (Throwable t) {
+            this.pl.getLogger().severe("[" + this.d.name + "] не удалось откатить недостроенный ивент: " + t);
+         }
+      }
       if (this.backup != null) {
          try {
             new BlockJobs.Place(this.w, this.ox, this.oy, this.oz, this.backup, null, null).run(Long.MAX_VALUE);

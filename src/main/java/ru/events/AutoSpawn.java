@@ -83,7 +83,7 @@ final class AutoSpawn {
       String hm = String.format("%02d:%02d", now.getHour(), now.getMinute());
       List<EventDef> list = new ArrayList<>();
       for (EventDef d : this.pl.events()) {
-         if (d.times.contains(hm) && this.pl.canStart(d)) {
+         if (d.times.contains(hm) && this.pl.ready(d)) {
             list.add(d);
          }
       }
@@ -109,7 +109,7 @@ final class AutoSpawn {
       int normalBusy = busy - rareBusy;
       List<EventDef> pool = new ArrayList<>();
       for (EventDef d : this.pl.events()) {
-         if (!d.auto || !this.pl.canStart(d)) {
+         if (!d.auto || !this.pl.ready(d)) {
             continue;
          }
          boolean rare = d.rarity >= this.rareFrom;
