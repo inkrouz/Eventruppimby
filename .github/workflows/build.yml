@@ -1,5 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -7,7 +9,17 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: {distribution: temurin, java-version: '21', cache: maven}
-      - run: mvn -B -q package
+      - name: mvn
+        run: |
+          set -o pipefail
+          mvn -B -q package 2>&1 | tee build.log
+      - name: log
+        if: failure()
+        run: |
+          git config user.name ci && git config user.email ci@users.noreply.github.com
+          git checkout --orphan ci-log && git rm -rf -q . 2>/dev/null;
+          tail -c 60000 build.log > log.txt 2>/dev/null || true
+          git add log.txt && git commit -qm "build log" && git push -f origin ci-log
       - run: cd resourcepack/RuppimHud && zip -qr ../../RuppimHud.mcpack . && cd ../..
       - run: mkdir out && cp target/EventRuppimby.jar RuppimHud.mcpack out/
       - uses: actions/upload-artifact@v4

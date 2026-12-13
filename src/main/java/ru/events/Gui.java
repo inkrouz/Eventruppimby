@@ -552,7 +552,13 @@ final class Gui {
                this.refresh();
             });
          }
-         this.back(45, p -> new LootMenu(this.pl, this.d).open(p));
+         this.back(45, p -> {
+            if (FormsGate.usable(p)) {
+               Forms.lootSet(this.pl, p, this.d, this.s);
+            } else {
+               new LootMenu(this.pl, this.d).open(p);
+            }
+         });
          this.put(46, T.item(this.deleteMode ? Material.TNT : Material.COMPARATOR, this.deleteMode ? "§cРежим: удаление" : "§aРежим: шанс", "§8Нажми, чтобы переключить"), (p, c) -> {
             this.deleteMode = !this.deleteMode;
             this.refresh();

@@ -2,6 +2,7 @@ name: EventRuppimby
 main: ru.events.EventsPlugin
 version: 2.0.0
 api-version: '1.21'
+softdepend: [floodgate, Geyser-Spigot]
 author: Inkrouz
 description: "Ивенты для Paper + Geyser: мистик-сундуки, структуры, зоны"
 commands:

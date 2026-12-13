@@ -60,7 +60,35 @@ final class Hud {
       String l1 = c.getString("states." + st + ".line1", "{title}");
       String l2 = c.getString("states." + st + ".line2", "§fX: {x}  Y: {y}  Z: {z}");
       Map<String, String> v = e.vars();
-      String text = T.fill(l1, v) + "\n" + T.fill(l2, v);
+      String text = fit(T.fill(l1, v)) + "\n" + fit(T.fill(l2, v));
       return T.c(text);
+   }
+
+   /**
+    * Жирные символы клиент рисует на 1px шире, чем считает при подгонке плашки, из-за этого длинное жирное название
+    * вылезало за плашку. Добавляем с обеих сторон пробелы (по 4px), чтобы плашка стала шире и текст остался по центру.
+    */
+   static String fit(String s) {
+      boolean bold = false;
+      int n = 0;
+      for (int i = 0; i < s.length(); i++) {
+         char ch = s.charAt(i);
+         if (ch == '§' && i + 1 < s.length()) {
+            char c = Character.toLowerCase(s.charAt(i + 1));
+            if (c == 'l') {
+               bold = true;
+            } else if (c == 'r' || (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f')) {
+               bold = false;
+            }
+            i++;
+         } else if (bold && ch != ' ' && ch != '\n') {
+            n++;
+         }
+      }
+      if (n == 0) {
+         return s;
+      }
+      String pad = " ".repeat((n + 7) / 8);
+      return pad + s + pad;
    }
 }

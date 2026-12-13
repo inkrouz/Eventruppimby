@@ -25,7 +25,11 @@ final class Commands implements CommandExecutor, TabCompleter {
    public boolean onCommand(CommandSender s, Command c, String label, String[] a) {
       if (a.length == 0) {
          if (s instanceof Player p) {
-            new Gui.Main(this.pl, 0).open(p);
+            if (FormsGate.usable(p)) {
+               Forms.main(this.pl, p);
+            } else {
+               new Gui.Main(this.pl, 0).open(p);
+            }
          } else {
             this.help(s);
          }
