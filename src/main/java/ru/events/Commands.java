@@ -10,7 +10,7 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 
 final class Commands implements CommandExecutor, TabCompleter {
-   private static final List<String> SUB = List.of("start", "stop", "stopall", "list", "wand", "save", "regen", "auto", "tp", "reload", "help");
+   private static final List<String> SUB = List.of("start", "stop", "stopall", "list", "wand", "save", "regen", "auto", "tp", "reload", "i", "help");
    private final EventsPlugin pl;
 
    Commands(EventsPlugin pl) {
@@ -131,6 +131,11 @@ final class Commands implements CommandExecutor, TabCompleter {
                p.teleport(new Location(e.w, e.cx + 0.5, e.cy + 1, e.cz + 0.5));
             }
          }
+         case "i", "input" -> {
+            if (!(s instanceof Player p) || !this.pl.prompt.answer(p, rest)) {
+               this.msg(s, "§cСейчас ничего не ждёт ввода");
+            }
+         }
          case "reload" -> {
             this.pl.reloadAll();
             this.msg(s, "§aПерезагружено");
@@ -144,7 +149,7 @@ final class Commands implements CommandExecutor, TabCompleter {
       this.msg(s, "§6/event §7- меню настроек");
       this.msg(s, "§6/event start <имя> [сек] §7- запустить, §6stop <имя>§7, §6stopall");
       this.msg(s, "§6/event list§7, §6tp <имя>§7, §6wand§7, §6save <структура>§7, §6regen <зона>");
-      this.msg(s, "§6/event auto start|stop|now§7, §6reload");
+      this.msg(s, "§6/event auto start|stop|now§7, §6reload§7, §6i <текст> §7- ответ на вопрос меню (если чат выключен)");
    }
 
    @Override

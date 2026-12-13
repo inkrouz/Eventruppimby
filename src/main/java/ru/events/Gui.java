@@ -106,6 +106,55 @@ final class Gui {
          });
       }
 
+      /** предмет с курсора, положенный на кнопку меню; true - обработано */
+      boolean cursor(Player p, ItemStack it) {
+         return false;
+      }
+
+      void cfgInt(int slot, Material m, String name, String path, int def, int min, int max) {
+         this.num(slot, m, name, String.valueOf(this.pl.getConfig().getInt(path, def)), () -> this.pl.getConfig().getInt(path, def), v -> this.pl.setCfg(path, v), min, max, null);
+      }
+
+      /** число с дробью: хранится v/scale, кнопка двигает целое v */
+      void cfgDec(int slot, Material m, String name, String path, double def, int scale, int min, int max) {
+         double cur = this.pl.getConfig().getDouble(path, def);
+         this.num(slot, m, name, fmt(cur), () -> (int)Math.round(this.pl.getConfig().getDouble(path, def) * scale), v -> this.pl.setCfg(path, v / (double)scale), min, max, null);
+      }
+
+      void cfgToggle(int slot, Material m, String name, String path, boolean def, String... extra) {
+         this.toggle(slot, m, name, this.pl.getConfig().getBoolean(path, def), v -> this.pl.setCfg(path, v), null, extra);
+      }
+
+      void cfgText(int slot, Material m, String name, String path, String def, String hint) {
+         String cur = this.pl.getConfig().getString(path, def);
+         this.put(slot, T.item(m, name, "§7Сейчас: §r" + cur, "§8" + hint, "§8Нажми, чтобы изменить"), (p, c) -> this.pl.prompt.ask(p, "Введи новый текст (цвета через &)", s -> {
+            if (s != null) {
+               this.pl.setCfg(path, T.color(s));
+            }
+            this.open(p);
+         }));
+      }
+
+      void cfgLines(int slot, Material m, String name, String path) {
+         List<String> cur = this.pl.getConfig().getStringList(path);
+         List<String> lore = new ArrayList<>();
+         lore.add("§7Строк: §f" + cur.size());
+         for (int i = 0; i < cur.size() && i < 8; i++) {
+            lore.add("§8" + (i + 1) + ". §r" + (cur.get(i).isEmpty() ? "§8(пусто)" : cur.get(i)));
+         }
+         lore.add("§8Нажми, чтобы изменить");
+         this.put(slot, T.item(m, name, lore.toArray(new String[0])), (p, c) -> this.pl.prompt.ask(p, "Введи строки через | (пустая строка - _ ; цвета через &)", s -> {
+            if (s != null) {
+               List<String> out = new ArrayList<>();
+               for (String part : s.split("\\|", -1)) {
+                  out.add(part.equals("_") ? "" : T.color(part));
+               }
+               this.pl.setCfg(path, out);
+            }
+            this.open(p);
+         }));
+      }
+
       void stepBtn(int slot, int... opts) {
          this.put(slot, T.item(Material.HOPPER, "§eШаг: §f" + this.step, "§7Меняет шаг у кнопок с числами", "§8Нажми, чтобы сменить"), (p, c) -> {
             int next = opts[0];
@@ -143,6 +192,10 @@ final class Gui {
             return;
          }
          if (e.getClickedInventory() == top) {
+            ItemStack cur = e.getCursor();
+            if (cur != null && !cur.getType().isAir() && m.cursor(p, cur.clone())) {
+               return;
+            }
             var a = m.acts.get(e.getSlot());
             if (a != null) {
                a.accept(p, e.getClick());
@@ -192,6 +245,7 @@ final class Gui {
          if (from + 45 < all.size()) {
             this.put(53, T.item(Material.ARROW, "§7Дальше"), (p, c) -> new Main(this.pl, this.page + 1).open(p));
          }
+         this.put(46, T.item(Material.COMPARATOR, "§bОбщие настройки", "§7Поиск места, регенерация, голограммы,", "§7табло, тексты - всё из меню"), (p, c) -> settings(this.pl).open(p));
          this.put(47, T.item(Material.EMERALD, "§aСоздать ивент"), (p, c) -> this.pl.prompt.ask(p, "Введи название нового ивента", s -> {
             if (s != null && !s.isBlank()) {
                if (this.pl.event(s) != null) {
@@ -528,18 +582,40 @@ final class Gui {
                new LootMenu(this.pl, this.d).open(p);
             }
          });
-         this.info(53, T.item(Material.BOOK, "§bКак добавить предмет", "§7Нажми на предмет в СВОЁМ инвентаре", "§7(нижняя часть) - он добавится в набор", "§7Максимум 45 предметов"));
+         this.put(53, T.item(Material.BOOK, "§bКак добавить предмет", "§7Нажми на предмет в СВОЁМ инвентаре", "§7(нижняя часть) - он добавится в набор", "§7Или возьми предмет и положи на пустой слот", "§7Или нажми сюда - добавится предмет из руки", "§7Кастом-предметы сохраняются целиком (NBT, модель)", "§7Максимум 45 предметов"), (p, c) -> {
+            ItemStack h = p.getInventory().getItemInMainHand();
+            if (h.getType().isAir()) {
+               p.sendMessage(T.c("§cВ руке пусто"));
+            } else {
+               this.add(p, h.clone());
+            }
+         });
       }
 
-      @Override
-      void bottom(Player p, int slot, ItemStack it) {
+      private void add(Player p, ItemStack it) {
          if (this.s.items.size() >= 45) {
             p.sendMessage(T.c("§cВ наборе уже 45 предметов"));
             return;
          }
-         this.s.items.add(new LootItem(it, 100.0));
+         LootItem li = LootItem.make(it, 100.0);
+         if (li == null) {
+            p.sendMessage(T.c("§cЭтот предмет не проходит запись/чтение (данные потеряются), не добавлен"));
+            return;
+         }
+         this.s.items.add(li);
          this.save();
          this.refresh();
+      }
+
+      @Override
+      void bottom(Player p, int slot, ItemStack it) {
+         this.add(p, it);
+      }
+
+      @Override
+      boolean cursor(Player p, ItemStack it) {
+         this.add(p, it);
+         return true;
       }
    }
 
@@ -660,5 +736,131 @@ final class Gui {
          });
          this.back(18, p -> new ZonesMenu(this.pl).open(p));
       }
+   }
+
+   // ───────────────────────── общие настройки (config.yml) ─────────────────────────
+
+   static final class CfgPage extends Menu {
+      private final Consumer<CfgPage> b;
+
+      CfgPage(EventsPlugin pl, int rows, String title, int step, Consumer<CfgPage> b) {
+         super(pl, rows, title);
+         this.step = step;
+         this.b = b;
+      }
+
+      @Override
+      void build() {
+         this.b.accept(this);
+      }
+   }
+
+   static CfgPage settings(EventsPlugin pl) {
+      return new CfgPage(pl, 3, "§8Общие настройки", 1, m -> {
+         m.cfgInt(10, Material.REPEATER, "§eБюджет на тик (мс)", "tick-budget-ms", 6, 1, 50);
+         m.cfgInt(11, Material.STRUCTURE_BLOCK, "§eМакс. блоков в структуре/зоне", "structure.max-blocks", 2000000, 1000, 50000000);
+         m.put(12, T.item(Material.MAP, "§aПоиск места"), (p, c) -> locate(pl).open(p));
+         m.put(13, T.item(Material.GRASS_BLOCK, "§aРегенерация зон"), (p, c) -> regen(pl).open(p));
+         m.put(14, T.item(Material.ARMOR_STAND, "§aГолограммы"), (p, c) -> holo(pl).open(p));
+         m.put(15, T.item(Material.OAK_SIGN, "§aТабло в углу"), (p, c) -> hud(pl).open(p));
+         m.put(16, T.item(Material.WRITABLE_BOOK, "§aТексты объявлений"), (p, c) -> texts(pl).open(p));
+         m.stepBtn(26, 1, 5, 10, 100, 1000, 10000, 100000, 1000000);
+         m.back(18, p -> new Main(pl, 0).open(p));
+      });
+   }
+
+   static CfgPage locate(EventsPlugin pl) {
+      return new CfgPage(pl, 3, "§8Поиск места", 1, m -> {
+         m.cfgInt(10, Material.COMPASS, "§eПопыток найти место", "locate.attempts", 40, 1, 500);
+         m.cfgInt(11, Material.LADDER, "§eМакс. перепад высот", "locate.max-slope", 4, 0, 64);
+         m.cfgInt(12, Material.ENDER_PEARL, "§eМин. расстояние между ивентами", "locate.min-distance-between-events", 150, 0, 10000);
+         m.put(13, T.item(Material.WATER_BUCKET, "§eЗапретные биомы", "§7Сейчас: §f" + String.join(" ", pl.getConfig().getStringList("locate.avoid-biomes"))), (p, c) -> biomes(pl).open(p));
+         m.stepBtn(26, 1, 5, 10, 50, 100, 500);
+         m.back(18, p -> settings(pl).open(p));
+      });
+   }
+
+   static CfgPage biomes(EventsPlugin pl) {
+      return new CfgPage(pl, 3, "§8Запретные биомы", 1, m -> {
+         String path = "locate.avoid-biomes";
+         String[] all = {"ocean", "river", "beach", "swamp", "desert", "jungle", "mountain", "snow", "frozen", "forest", "dark_forest", "badlands", "savanna", "taiga", "cave", "plains"};
+         List<String> cur = pl.getConfig().getStringList(path);
+         for (int i = 0; i < all.length; i++) {
+            String b = all[i];
+            boolean on = cur.contains(b);
+            m.put(i, T.item(on ? Material.RED_CONCRETE : Material.LIME_CONCRETE, "§f" + b, on ? "§cЗапрещён" : "§aРазрешён", "§8Нажми, чтобы переключить"), (p, c) -> {
+               List<String> l = new ArrayList<>(pl.getConfig().getStringList(path));
+               if (!l.remove(b)) {
+                  l.add(b);
+               }
+               pl.setCfg(path, l);
+               m.refresh();
+            });
+         }
+         m.put(22, T.item(Material.NAME_TAG, "§eСвой список текстом", "§7Сейчас: §f" + String.join(" ", cur), "§8Части названий биомов через пробел, «-» - очистить"), (p, c) -> pl.prompt.ask(p, "Введи части названий биомов через пробел (или «-»)", s -> {
+            if (s != null) {
+               List<String> l = new ArrayList<>();
+               for (String x : s.toLowerCase().split("\\s+")) {
+                  if (!x.isBlank() && !x.equals("-")) {
+                     l.add(x);
+                  }
+               }
+               pl.setCfg(path, l);
+            }
+            m.open(p);
+         }));
+         m.back(18, p -> locate(pl).open(p));
+      });
+   }
+
+   static CfgPage regen(EventsPlugin pl) {
+      return new CfgPage(pl, 3, "§8Регенерация зон", 1, m -> {
+         m.cfgInt(10, Material.CLOCK, "§eПолная сверка раз в N циклов", "regen.full-check-every", 6, 1, 100);
+         m.cfgInt(11, Material.BELL, "§eРадиус оповещения (блоков)", "regen.notify-radius", 32, 0, 512);
+         m.cfgText(12, Material.PAPER, "§eТекст предупреждения", "regen.messages.warn", "", "{title} {sec}");
+         m.cfgText(13, Material.PAPER, "§eТекст «готово»", "regen.messages.done", "", "{title}");
+         m.stepBtn(26, 1, 5, 10, 50);
+         m.back(18, p -> settings(pl).open(p));
+      });
+   }
+
+   static CfgPage holo(EventsPlugin pl) {
+      return new CfgPage(pl, 3, "§8Голограммы", 1, m -> {
+         m.cfgDec(10, Material.LADDER, "§eВысота над сундуком (×0.1 блока)", "hologram.height", 1.6, 10, 0, 100);
+         m.cfgText(11, Material.NAME_TAG, "§eЗаголовок до открытия", "hologram.countdown-title", "{title}", "{title} {name} {place} {time}");
+         m.cfgText(12, Material.PAPER, "§eТекст до открытия", "hologram.countdown-text", "{time}", "{time} {title} {place}");
+         m.cfgText(13, Material.NAME_TAG, "§eЗаголовок после открытия", "hologram.open-title", "{title}", "{title} {name} {place} {time}");
+         m.cfgText(14, Material.PAPER, "§eТекст после открытия", "hologram.open-text", "{time}", "{time} {title} {place}");
+         m.stepBtn(26, 1, 5, 10);
+         m.back(18, p -> settings(pl).open(p));
+      });
+   }
+
+   static CfgPage hud(EventsPlugin pl) {
+      return new CfgPage(pl, 3, "§8Табло в углу", 1, m -> {
+         m.cfgToggle(10, Material.OAK_SIGN, "§eТабло включено", "hud.enabled", true);
+         boolean all = !"world".equalsIgnoreCase(pl.getConfig().getString("hud.audience", "all"));
+         m.put(11, T.item(Material.PLAYER_HEAD, "§eКому показывать", "§7Сейчас: §f" + (all ? "всем игрокам сервера" : "только в мире ивента"), "§8Нажми, чтобы переключить"), (p, c) -> {
+            pl.setCfg("hud.audience", all ? "world" : "all");
+            m.refresh();
+         });
+         String h = "{title} {name} {place} {world} {x} {y} {z} {time}";
+         m.cfgText(12, Material.NAME_TAG, "§eДо открытия: строка 1", "hud.states.countdown.line1", "{title}", h);
+         m.cfgText(13, Material.PAPER, "§eДо открытия: строка 2", "hud.states.countdown.line2", "§fX: {x}  Y: {y}  Z: {z}", h);
+         m.cfgText(14, Material.NAME_TAG, "§eОткрыт: строка 1", "hud.states.open.line1", "{title}", h);
+         m.cfgText(15, Material.PAPER, "§eОткрыт: строка 2", "hud.states.open.line2", "§fX: {x}  Y: {y}  Z: {z}", h);
+         m.back(18, p -> settings(pl).open(p));
+      });
+   }
+
+   static CfgPage texts(EventsPlugin pl) {
+      return new CfgPage(pl, 3, "§8Тексты", 1, m -> {
+         m.cfgLines(10, Material.BELL, "§eОбъявление: старт", "messages.start");
+         m.cfgLines(11, Material.BELL, "§eОбъявление: открыт", "messages.open");
+         m.cfgLines(12, Material.BELL, "§eОбъявление: конец", "messages.end");
+         m.cfgText(13, Material.BARRIER, "§eСундук ещё закрыт", "messages.locked", "§cЕщё закрыто, откроется через §e{time}", "{time}");
+         m.cfgText(14, Material.SHIELD, "§eОбласть под защитой", "messages.protected", "§cЭту область защищает ивент", "");
+         m.back(18, p -> settings(pl).open(p));
+      });
    }
 }

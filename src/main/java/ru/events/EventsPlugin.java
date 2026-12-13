@@ -156,6 +156,11 @@ public final class EventsPlugin extends JavaPlugin {
       }
    }
 
+   void setCfg(String path, Object v) {
+      this.getConfig().set(path, v);
+      this.saveConfig();
+   }
+
    void reloadAll() {
       this.reloadConfig();
       this.loadAll();

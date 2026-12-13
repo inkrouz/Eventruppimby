@@ -25,7 +25,19 @@ final class Prompt implements Listener {
    void ask(Player p, String question, Consumer<String> cb) {
       this.waiting.put(p.getUniqueId(), cb);
       p.closeInventory();
-      p.sendMessage(T.c("§e" + question + " §7(напиши в чат, «отмена» - выйти)"));
+      p.sendMessage(T.c("§e" + question + " §7(напиши в чат или команду §f/event i <текст>§7, «отмена» - выйти)"));
+   }
+
+   /** Ответ командой /event i <текст>: работает, даже когда чат у Bedrock-игрока отключён. */
+   boolean answer(Player p, String text) {
+      Consumer<String> cb = this.waiting.remove(p.getUniqueId());
+      if (cb == null) {
+         return false;
+      }
+      String t = text.trim();
+      boolean cancel = t.equalsIgnoreCase("отмена") || t.equalsIgnoreCase("cancel");
+      cb.accept(cancel ? null : t);
+      return true;
    }
 
    @EventHandler(priority = EventPriority.LOWEST)
