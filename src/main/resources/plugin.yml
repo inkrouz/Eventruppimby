@@ -3,7 +3,7 @@ main: ru.events.EventsPlugin
 version: 2.0.0
 api-version: '1.21'
 author: Inkrouz
-description: Ивенты для Paper + Geyser: мистик-сундуки, структуры, зоны регенерации, табло в углу
+description: "Ивенты для Paper + Geyser: мистик-сундуки, структуры, зоны"
 commands:
   event:
     description: Управление ивентами
